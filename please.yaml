@@ -1,0 +1,5 @@
+do:
+  something:
+    steps:
+    - name: Sleeping for 2 seconds...
+      exec: sleep 2
