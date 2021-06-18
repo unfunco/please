@@ -9,10 +9,6 @@ import (
 	"github.com/unfunco/please/internal/please"
 )
 
-type Config struct {
-	Tasks []please.Task `yaml:"tasks"`
-}
-
 // NewDefaultPleaseCommand returns a please command configured with standard
 // input, output, and error streams.
 func NewDefaultPleaseCommand() *cobra.Command {
@@ -26,7 +22,8 @@ func NewPleaseCommand(in io.Reader, out, err io.Writer) *cobra.Command {
 		Use:  "please",
 		Long: "Long description of please.",
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-			return initConfig(cmd)
+			var cfg please.Config
+			return hydrateConfig(&cfg)
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
@@ -40,7 +37,7 @@ func NewPleaseCommand(in io.Reader, out, err io.Writer) *cobra.Command {
 	return command
 }
 
-func initConfig(_ *cobra.Command) error {
+func hydrateConfig(cfg *please.Config) error {
 	v := viper.New()
 	v.SetConfigName("please")
 	v.SetConfigType("yaml")
@@ -50,6 +47,10 @@ func initConfig(_ *cobra.Command) error {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
 			return err
 		}
+	}
+
+	if err := v.Unmarshal(cfg); err != nil {
+		return err
 	}
 
 	return nil

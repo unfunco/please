@@ -1,6 +1,6 @@
 tasks:
-  demonstrate:
-    features:
+  build:
+    please:
       steps:
-      - desc: Sleeping for 2 seconds
-        exec: sleep 2
+      - desc: Build please
+        exec: go build -o please main.go
