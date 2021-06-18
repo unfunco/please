@@ -1,5 +1,7 @@
 # please
 
+Yet another YAML defined task runner.
+
 ## Getting started
 
 ### Example usage
