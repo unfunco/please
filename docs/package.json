@@ -1,0 +1,6 @@
+{
+  "devDependencies": {
+    "tailwindcss": "^2.2.2"
+  },
+  "private": true
+}

@@ -8,7 +8,15 @@ conveniently run some shell commands sequentially.
 
 ## Getting started
 
+TODO
+
+### Installation
+
+TODO
+
 ### Example usage
+
+TODO
 
 ```yaml
 tasks:
@@ -21,6 +29,8 @@ tasks:
 ```bash
 please quote björk
 ```
+
+TODO
 
 ## License
 

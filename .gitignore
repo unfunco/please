@@ -5,4 +5,5 @@
 *.out
 *.so
 *.test
+/docs/node_modules/
 /please
