@@ -1,6 +1,5 @@
 tasks:
-  build:
-    please:
+  say:
+    hello:
       steps:
-      - desc: Build please
-        exec: go build -o please main.go
+      - exec: echo "Hello, world!"
