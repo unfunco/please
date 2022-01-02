@@ -21,6 +21,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
+const pleaseCommand = "please"
+
 // NewDefaultPleaseCommand returns a please command configured with standard
 // input, output, and error streams.
 func NewDefaultPleaseCommand() *cobra.Command {
@@ -31,7 +33,7 @@ func NewDefaultPleaseCommand() *cobra.Command {
 // output, and error streams.
 func NewPleaseCommand(in io.Reader, out, err io.Writer) *cobra.Command {
 	command := &cobra.Command{
-		Use:  "please",
+		Use:  pleaseCommand,
 		Long: ``,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
@@ -41,6 +43,8 @@ func NewPleaseCommand(in io.Reader, out, err io.Writer) *cobra.Command {
 	command.SetIn(in)
 	command.SetOut(out)
 	command.SetErr(err)
+
+	command.AddCommand(NewVersionCommand())
 
 	return command
 }
