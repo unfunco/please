@@ -14,7 +14,19 @@
 
 package please
 
-// Config provides the execution configuration.
+import "gopkg.in/yaml.v3"
+
+// Config defines the entire execution configuration.
 type Config struct {
 	Tasks []Task `yaml:"tasks"`
+}
+
+// UnmarshalYAML implements the yaml.Unmarshaler interface.
+func (c *Config) UnmarshalYAML(value *yaml.Node) error {
+	var tasks []Task
+	if err := value.Decode(&tasks); err != nil {
+		return err
+	}
+	c.Tasks = tasks
+	return nil
 }

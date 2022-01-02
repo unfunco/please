@@ -6,4 +6,5 @@
 *.so
 *.test
 /docs/node_modules/
+/main
 /please

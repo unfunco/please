@@ -3,3 +3,7 @@ tasks:
     hello:
       steps:
       - exec: echo "Hello, world!"
+
+  wave:
+    steps:
+    - exec: echo "👋"

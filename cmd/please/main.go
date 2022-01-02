@@ -1,4 +1,4 @@
-// Copyright © 2021 Daniel Morris
+// Copyright © 2021 Daniel Morris <daniel@honestempire.com>
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,10 +15,16 @@
 package main
 
 import (
+	"fmt"
 	"os"
-	"testing"
+
+	"github.com/unfunco/please/pkg/please/cmd"
 )
 
-func TestMain(m *testing.M) {
-	os.Exit(m.Run())
+func main() {
+	please := cmd.NewDefaultPleaseCommand()
+	if err := please.Execute(); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err.Error())
+		os.Exit(1)
+	}
 }
