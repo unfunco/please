@@ -6,12 +6,16 @@ on:
     - main
     paths-ignore:
     - .editorconfig
+    - .gitignore
+    - LICENSE.md
     - README.md
   push:
     branches:
     - main
     paths-ignore:
     - .editorconfig
+    - .gitignore
+    - LICENSE.md
     - README.md
 
 jobs:
@@ -25,9 +29,12 @@ jobs:
       uses: actions/setup-go@v2
       with:
         go-version: 1.17
+    - name: Check formatting
+      run: test -z "$(go fmt ./...)"
 
   test:
     name: Test
+    needs: [ verify ]
     runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout code
@@ -37,7 +44,7 @@ jobs:
       with:
         go-version: 1.17
     - name: Run tests
-      run: go test -v
+      run: go test -v ./...
     strategy:
       matrix:
         os: [ macos-latest, ubuntu-latest ]
