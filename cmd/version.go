@@ -1,4 +1,4 @@
-// Copyright © 2022 Daniel Morris
+// Copyright © 2022 Daniel Morris <daniel@honestempire.com>
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -30,7 +30,7 @@ func NewVersionCommand() *cobra.Command {
 		Use:   versionCommand,
 		Short: "Print the version number",
 		Long:  `Displays the semantic version of please.`,
-		Run: func(cmd *cobra.Command, args []string) {
+		Run: func(cmd *cobra.Command, _ []string) {
 			cmd.Printf("%s %v %v/%v\n",
 				pleaseCommand,
 				version.Version,
