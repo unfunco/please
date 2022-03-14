@@ -12,21 +12,4 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package please
-
-import "gopkg.in/yaml.v3"
-
-// Task defines one or more steps to be executed.
-type Task struct {
-	Steps []Step `yaml:"steps"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (t *Task) UnmarshalYAML(value *yaml.Node) error {
-	var steps []Step
-	if err := value.Decode(&steps); err != nil {
-		return err
-	}
-	t.Steps = steps
-	return nil
-}
+package config
