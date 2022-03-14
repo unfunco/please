@@ -21,22 +21,15 @@ import (
 	"github.com/unfunco/please/internal/version"
 )
 
-const versionCommand = "version"
-
 // NewVersionCommand returns a new version command that prints the
-// semantic version of the binary.
+// semantic version of please.
 func NewVersionCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   versionCommand,
-		Short: "Print the version number",
-		Long:  `Displays the semantic version of please.`,
+		Use:   "version",
+		Short: "Print the please version number",
+		Long:  "Displays the semantic version of please.",
 		Run: func(cmd *cobra.Command, _ []string) {
-			cmd.Printf("%s %v %v/%v\n",
-				pleaseCommand,
-				version.Version,
-				runtime.GOOS,
-				runtime.GOARCH,
-			)
+			cmd.Printf("v%v %v/%v\n", version.Version, runtime.GOOS, runtime.GOARCH)
 		},
 	}
 }

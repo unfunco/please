@@ -11,7 +11,6 @@
 ## License
 
 Copyright © 2021 [Daniel Morris]  
-Made available under the terms of the [Apache License 2.0].
+Made available under the terms of the [Apache License 2.0](LICENSE.md).
 
-[Apache License 2.0]: LICENSE.md
 [Daniel Morris]: https://unfun.co

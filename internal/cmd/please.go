@@ -16,15 +16,10 @@ package cmd
 
 import (
 	"io"
-	"io/ioutil"
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/unfunco/please/pkg/please"
-	"gopkg.in/yaml.v3"
 )
-
-const pleaseCommand = "please"
 
 // NewDefaultPleaseCommand returns a please command configured with standard
 // input, output, and error streams.
@@ -36,8 +31,8 @@ func NewDefaultPleaseCommand() *cobra.Command {
 // output, and error streams.
 func NewPleaseCommand(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	command := &cobra.Command{
-		Use:  pleaseCommand,
-		Long: ``,
+		Use:  "please",
+		Long: "Long description of the please command.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
@@ -46,22 +41,6 @@ func NewPleaseCommand(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	command.SetIn(in)
 	command.SetOut(out)
 	command.SetErr(errOut)
-
-	// This needs to check the local directory, and then it should walk the
-	// directory tree upwards, looking for additional config files to merge.
-	// It should walk all the way to the home directory. If it can't find any
-	// files then it shouldn't throw an error, it should instead just show the
-	// default help page.
-	file, err := ioutil.ReadFile("please.yaml")
-	if err != nil {
-		panic(err)
-	}
-
-	var config please.Config
-	err = yaml.Unmarshal(file, &config)
-	if err != nil {
-		panic(err)
-	}
 
 	command.AddCommand(NewVersionCommand())
 

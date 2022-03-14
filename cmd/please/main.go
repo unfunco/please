@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/unfunco/please/pkg/please/cmd"
+	"github.com/unfunco/please/internal/cmd"
 )
 
 func main() {

@@ -15,5 +15,5 @@
 package version
 
 // Version is the semantic version of please.
-// This does not need to change and is instead set by the CI workflow.
+// This does not need to change, it is set by the CI workflow.
 var Version = "0.0.0"
