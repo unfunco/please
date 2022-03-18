@@ -6,4 +6,5 @@ tasks:
 
   wave:
     steps:
-    - exec: echo "👋"
+    - exec: |
+        echo "👋"
