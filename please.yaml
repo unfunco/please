@@ -1,10 +1,13 @@
 tasks:
   say:
     hello:
+      questions:
+      - name: What is your name?
+        default: world
+        type: string
       steps:
-      - exec: echo "Hello, world!"
+      - exec: echo "Hello, $NAME!"
 
   wave:
     steps:
-    - exec: |
-        echo "👋"
+    - exec: echo "👋"

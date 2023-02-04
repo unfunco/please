@@ -2,20 +2,30 @@
 
 ## Getting started
 
-### Installation
+### Installation and usage
 
-### Instructions
+#### Requirements
+
+```bash
+```
 
 ### Development and testing
 
 #### Requirements
 
-* [Go] 1.18+
+- [Go] 1.20+
+
+Clone the repository and change into the `please` directory.
+
+```bash
+git clone git@github.com:unfunco/please.git
+cd please
+```
 
 ## License
 
-Copyright © 2021 [Daniel Morris]  
+Copyright © 2023 [Daniel Morris]\
 Made available under the terms of the [Apache License 2.0](LICENSE.md).
 
-[Daniel Morris]: https://unfun.co
-[Go]: https://golang.org
+[daniel morris]: https://unfun.co
+[go]: https://golang.org
