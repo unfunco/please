@@ -19,7 +19,6 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	versionCommand "github.com/unfunco/please/internal/cmd/version"
 )
 
 // NewDefaultPleaseCommand returns a please command configured with standard
@@ -32,8 +31,11 @@ func NewDefaultPleaseCommand() *cobra.Command {
 // output, and error file descriptors.
 func NewPleaseCommand(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	command := &cobra.Command{
-		Use:  "please <verb> <noun> [answers]",
+		Use:  "please [verb] [noun] [answers]",
 		Long: "Long description of the please command.",
+		PersistentPreRunE: func(*cobra.Command, []string) error {
+			return nil
+		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
@@ -43,7 +45,7 @@ func NewPleaseCommand(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	command.SetOut(out)
 	command.SetErr(errOut)
 
-	command.AddCommand(versionCommand.NewVersionCommand())
+	command.AddCommand(NewVersionCommand())
 
 	return command
 }

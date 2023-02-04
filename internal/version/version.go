@@ -12,8 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package version contains version information for the please command.
 package version
 
-// Version is the semantic version of please.
-// This does not need to change, it is set by the CI workflow.
-var Version = "0.0.0"
+// Version is the semantic version of the please command.
+// This does not need to be changed manually, it is set using linker flags by
+// the system responsible for building and releasing the please binary.
+var Version = "v0.0.0"

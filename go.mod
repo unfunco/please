@@ -1,8 +1,12 @@
 module github.com/unfunco/please
 
-go 1.18
+go 1.19
 
-require github.com/spf13/cobra v1.4.0
+require (
+	github.com/MakeNowJust/heredoc/v2 v2.0.1
+	github.com/spf13/cobra v1.4.0
+	gopkg.in/yaml.v3 v3.0.0-20210107192922-496545a6307b
+)
 
 require (
 	github.com/inconshreveable/mousetrap v1.0.0 // indirect

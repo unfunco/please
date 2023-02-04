@@ -12,24 +12,45 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package version
+package please
 
 import (
-	"runtime"
+	"fmt"
+	"strings"
+	"testing"
 
-	"github.com/spf13/cobra"
-	"github.com/unfunco/please/internal/version"
+	"github.com/MakeNowJust/heredoc/v2"
 )
 
-// NewVersionCommand returns a new version command that prints the
-// semantic version of please.
-func NewVersionCommand() *cobra.Command {
-	return &cobra.Command{
-		Use:   "version",
-		Short: "Print the please version number",
-		Long:  "Displays the semantic version of please.",
-		Run: func(cmd *cobra.Command, _ []string) {
-			cmd.Printf("v%v %v/%v\n", version.Version, runtime.GOOS, runtime.GOARCH)
-		},
+func TestReadConfig_Verb(t *testing.T) {
+	yaml := `
+tasks:
+  do:
+    steps:
+    - exec: echo "Doing"
+`
+
+	config, err := ReadConfig(strings.NewReader(yaml))
+	if err != nil {
+		t.Error()
 	}
+
+	fmt.Println(config)
+}
+
+func TestReadConfig_VerbNoun(t *testing.T) {
+	sampleYAML := heredoc.Doc(`
+		tasks:
+		  say:
+    		something:
+      		  steps:
+      		  - exec: echo "Something"
+	`)
+
+	config, err := ReadConfig(strings.NewReader(sampleYAML))
+	if err != nil {
+		t.Error()
+	}
+
+	fmt.Println(config)
 }
