@@ -26,11 +26,20 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v3
     - name: Setup Go
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v3
       with:
-        go-version: 1.18
+        cache: true
+        go-version: 1.20
+    - name: Verify dependencies
+      run: |
+        go mod verify
+        go mod download
     - name: Check formatting
-      run: test -z "$(go fmt ./...)"
+      run: test -z $(go fmt ./...)
+    - name: Lint sources
+      uses: golangci/golangci-lint-action@v3
+      with:
+        version: latest
 
   test:
     name: Test
@@ -40,11 +49,14 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v3
     - name: Setup Go
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v3
       with:
-        go-version: 1.18
-    - name: Run tests
-      run: go test -v ./...
+        cache: true
+        go-version: 1.20
+    - name: Run unit tests
+      env:
+        CGO_ENABLED: 1
+      run: go test -cover -race -v ./...
     strategy:
       matrix:
         os: [ macos-latest, ubuntu-latest ]
