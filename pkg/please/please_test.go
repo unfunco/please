@@ -1,4 +1,4 @@
-// Copyright © 2022 Daniel Morris <daniel@honestempire.com>
+// Copyright © 2023 Daniel Morris <daniel@honestempire.com>
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,44 +13,3 @@
 // limitations under the License.
 
 package please
-
-import (
-	"fmt"
-	"strings"
-	"testing"
-
-	"github.com/MakeNowJust/heredoc/v2"
-)
-
-func TestReadConfig_Verb(t *testing.T) {
-	yaml := `
-tasks:
-  do:
-    steps:
-    - exec: echo "Doing"
-`
-
-	config, err := ReadConfig(strings.NewReader(yaml))
-	if err != nil {
-		t.Error()
-	}
-
-	fmt.Println(config)
-}
-
-func TestReadConfig_VerbNoun(t *testing.T) {
-	sampleYAML := heredoc.Doc(`
-		tasks:
-		  say:
-    		something:
-      		  steps:
-      		  - exec: echo "Something"
-	`)
-
-	config, err := ReadConfig(strings.NewReader(sampleYAML))
-	if err != nil {
-		t.Error()
-	}
-
-	fmt.Println(config)
-}

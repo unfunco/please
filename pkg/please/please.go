@@ -12,50 +12,50 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package please.
 package please
 
 import (
-	"io"
+	"os"
 
 	"gopkg.in/yaml.v3"
 )
 
-// Config is a type...
+// Config represents the root configuration for please. A Config defines one or
+// more tasks, where each task is a collection of steps executed by the
+// please command.
 type Config struct {
 	Tasks map[string]*Task `yaml:"tasks"`
 }
 
-// Task is a type...
+// Task represents a collection of steps to be executed by the please command
+// and is defined in the root configuration by a verb, or a combination of a
+// verb and a noun.
 type Task struct {
 	Steps []*Step `yaml:"steps"`
 }
 
-// Step is a type that represents a single executable unit of a Task.
+// Step represents a single step in a task to be executed by the please command.
 type Step struct {
-	Desc string `yaml:"desc"`
 	Exec string `yaml:"exec"`
 }
 
-// ReadConfig reads from an io.Reader into a new Config.
-func ReadConfig(in io.Reader) (*Config, error) {
-	config := new(Config)
-	err := yaml.NewDecoder(in).Decode(config)
-	return config, err
-}
-
-// tasks returns.
-func (c *Config) tasks() map[string]*Task {
-	switch c.tasks.Kind {
-	case yaml.MappingNode:
-		var v string
-		_ = c.tasks.Decode(&v)
+// LoadConfig populates a Config struct from the contents of please.yaml
+// in the current working directory.
+func LoadConfig() (*Config, error) {
+	f, err := os.Open("please.yaml")
+	if err != nil {
+		return nil, err
 	}
 
-	return map[string]*Task{}
-}
+	defer func(f *os.File) { _ = f.Close() }(f)
 
-// String implements the fmt.Stringer interface.
-func (s *Step) String() string {
-	return s.Desc
+	decoder := yaml.NewDecoder(f)
+	decoder.KnownFields(false)
+
+	var config Config
+	if err = decoder.Decode(&config); err != nil {
+		return nil, err
+	}
+
+	return &config, nil
 }

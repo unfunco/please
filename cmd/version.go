@@ -29,6 +29,7 @@ func NewVersionCommand() *cobra.Command {
 		Use:   "version",
 		Short: "Print the please version number",
 		Long:  "Displays the semantic version of please.",
+		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
 			cmd.Printf("%v %v/%v\n", version.Version, runtime.GOOS, runtime.GOARCH)
 		},
