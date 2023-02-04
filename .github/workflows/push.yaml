@@ -35,7 +35,6 @@ jobs:
 
   test:
     name: Test
-    needs: [ verify ]
     runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout code
