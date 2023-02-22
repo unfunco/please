@@ -3,3 +3,7 @@ tasks:
     hello:
       steps:
       - exec: echo "Hello, world!"
+
+  beep:
+    steps:
+    - exec: echo -ne '\007'

@@ -13,6 +13,10 @@ when executed.
 
 ```yaml
 tasks:
+  beep:
+    steps:
+    - exec: echo -ne '\007'
+
   say:
     hello:
       steps:
