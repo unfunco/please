@@ -1,5 +1,7 @@
 # please
 
+A simple task runner.
+
 ## Getting started
 
 ### Installation and usage
@@ -7,9 +9,7 @@
 ```bash
 ```
 
-The following config snippet defines a single task using a verb and a noun,
-the task specifies a single step that prints "Hello, world!" to the console
-when executed.
+The following config snippet defines two tasks, `beep` and `say hello`,
 
 ```yaml
 tasks:
@@ -24,6 +24,7 @@ tasks:
 ```
 
 ```bash
+please beep
 please say hello
 ```
 

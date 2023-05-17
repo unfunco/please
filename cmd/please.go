@@ -23,7 +23,7 @@ import (
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/spf13/cobra"
 	"github.com/unfunco/please/internal/version"
-	"github.com/unfunco/please/pkg/please"
+	"github.com/unfunco/please/pkg/config"
 )
 
 // NewDefaultPleaseCommand returns a please command configured with the standard
@@ -42,10 +42,15 @@ func NewPleaseCommand(in io.Reader, out, errOut io.Writer) *cobra.Command {
 		Args:    cobra.RangeArgs(0, 2),
 		Version: fmt.Sprintf("%v %s/%s", version.Version, runtime.GOOS, runtime.GOARCH),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			_, err := please.LoadConfig()
+			bytes, err := os.ReadFile("please.yaml")
 			if err != nil {
 				return err
 			}
+			x, err := config.Parse(bytes)
+			if err != nil {
+				return err
+			}
+			fmt.Println(x)
 			return cmd.Help()
 		},
 	}
