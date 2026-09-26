@@ -42,17 +42,6 @@ jobs:
   build:
     name: Build
     needs: [ verify, test ]
-    runs-on: ${{ matrix.os }}
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Setup Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-      with:
-        cache: true
-        go-version: "1.20"
-    - name: Build binaries
-      run: go build -o please-${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ macos-latest, ubuntu-latest ]
+    uses: unfunco/meta/.github/workflows/build-go.yaml@e1dc62f98e1814906af3692d9758e660c6b2525d
+    with:
+      binary-name: please
