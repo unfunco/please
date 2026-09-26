@@ -13,7 +13,7 @@ on:
 jobs:
   verify:
     name: Verify
-    uses: unfunco/meta/.github/workflows/verify-go.yaml@dc15f9a32fe01b1b7cc44e095ab9e9bdd98bb0b7
+    uses: unfunco/meta/.github/workflows/verify-go.yaml@2cf07936a31dca1b82fe1e447f48e1580c10880e # v0.2.0
 
   test:
     name: Test
@@ -42,6 +42,6 @@ jobs:
   build:
     name: Build
     needs: [ verify, test ]
-    uses: unfunco/meta/.github/workflows/build-go.yaml@e1dc62f98e1814906af3692d9758e660c6b2525d
+    uses: unfunco/meta/.github/workflows/build-go.yaml@2cf07936a31dca1b82fe1e447f48e1580c10880e # v0.2.0
     with:
       binary-name: please
