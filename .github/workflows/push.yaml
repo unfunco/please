@@ -42,6 +42,6 @@ jobs:
   build:
     name: Build
     needs: [ verify, test ]
-    uses: unfunco/meta/.github/workflows/build-go.yaml@3ff6e12112aab7721493fe750867b0fed7e186f6
+    uses: unfunco/meta/.github/workflows/build-go.yaml@e1dc62f98e1814906af3692d9758e660c6b2525d
     with:
       binary-name: please
