@@ -2,8 +2,10 @@ tasks:
   say:
     hello:
       steps:
-      - exec: echo "Hello, world!"
+      - name: Say hello
+        exec: echo "Hello, world!"
 
   beep:
     steps:
-    - exec: echo -ne '\007'
+    - name: Ring the terminal bell
+      exec: printf '\007'
