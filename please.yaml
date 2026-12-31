@@ -3,24 +3,24 @@ tasks:
     darwin:
       arm64:
         steps:
-        - name: Building darwin/arm64
+        - name: Build for macOS
           exec: GOOS=darwin GOARCH=arm64 go build -o please_darwin_arm64
 
     linux:
       amd64:
         steps:
-        - name: Building linux/amd64
+        - name: Build for Linux
           exec: GOOS=linux GOARCH=amd64 go build -o please_linux_amd64
 
       arm64:
         steps:
-        - name: Building linux/arm64
+        - name: Build for Linux
           exec: GOOS=linux GOARCH=arm64 go build -o please_linux_arm64
 
   check:
     formatting:
       steps:
-      - name: Checking formatting
+      - name: Check formatting
         env:
           PRETTIER_MODE: --check
         exec: &prettier >-
@@ -31,7 +31,7 @@ tasks:
   fix:
     formatting:
       steps:
-      - name: Fixing formatting
+      - name: Fix formatting
         env:
           PRETTIER_MODE: --write
         exec: *prettier
