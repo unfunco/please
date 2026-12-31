@@ -21,16 +21,17 @@ tasks:
     formatting:
       steps:
       - name: Checking formatting
-        exec: >-
+        env:
+          PRETTIER_MODE: --check
+        exec: &prettier >-
           npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml
-          --call 'prettier --check .
+          --call 'prettier "$PRETTIER_MODE" .
           --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
 
   fix:
     formatting:
       steps:
       - name: Fixing formatting
-        exec: >-
-          npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml
-          --call 'prettier --write .
-          --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
+        env:
+          PRETTIER_MODE: --write
+        exec: *prettier

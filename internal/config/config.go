@@ -24,8 +24,9 @@ type Task struct {
 }
 
 type Step struct {
-	Name string `yaml:"name"`
-	Exec string `yaml:"exec"`
+	Name string            `yaml:"name"`
+	Env  map[string]string `yaml:"env"`
+	Exec string            `yaml:"exec"`
 }
 
 // Load searches from the working directory up to the repository root.
