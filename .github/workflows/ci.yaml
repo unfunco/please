@@ -27,3 +27,11 @@ jobs:
     uses: unfunco/meta/.github/workflows/build-go.yaml@b40ef8e1b220c86892199cb32e2d65d392e74e34 # v0.4.1
     with:
       binary-name: please
+
+  release:
+    name: Release
+    needs: [ verify, build ]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: unfunco/meta/.github/workflows/release-please.yaml@b40ef8e1b220c86892199cb32e2d65d392e74e34 # v0.4.1
