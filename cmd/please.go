@@ -8,33 +8,29 @@ import (
 	"fmt"
 	"maps"
 	"os/exec"
-	"runtime"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/unfunco/please/internal/config"
-	"github.com/unfunco/please/internal/version"
 )
 
 // New builds the please command from the repository's tasks.
 func New() *cobra.Command {
-	root := &cobra.Command{
+	please := &cobra.Command{
 		Use:          "please",
 		Short:        "Run tasks defined in please.yaml or please.yml",
-		Version:      fmt.Sprintf("%s %s/%s", version.Version, runtime.GOOS, runtime.GOARCH),
 		SilenceUsage: true,
 	}
-	root.SetVersionTemplate(`{{ printf "%s\n" .Version }}`)
-	root.CompletionOptions.DisableDefaultCmd = true
 
 	cfg, err := config.Load()
 	if err != nil {
-		root.RunE = func(*cobra.Command, []string) error { return err }
-		return root
+		please.RunE = func(*cobra.Command, []string) error { return err }
+		return please
 	}
-	addTasks(root, cfg.Dir, cfg.Tasks)
-	return root
+
+	addTasks(please, cfg.Dir, cfg.Tasks)
+	return please
 }
 
 func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
