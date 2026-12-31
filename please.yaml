@@ -1,17 +1,18 @@
 tasks:
-  say:
-    hello:
+  check:
+    formatting:
       steps:
-      - exec: echo "Hello, world!"
+      - name: Checking formatting
+        exec: >-
+          npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml
+          --call 'prettier --check .
+          --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
 
-  beep:
-    steps:
-    - exec: printf '\007'
-
-  show:
-    progress:
+  fix:
+    formatting:
       steps:
-      - name: Doing something important
-        exec: sleep 2
-      - name: Doing more important things
-        exec: sleep 3
+      - name: Fixing formatting
+        exec: >-
+          npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml
+          --call 'prettier --write .
+          --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
