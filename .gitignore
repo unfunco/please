@@ -1,3 +1,9 @@
+# General
+.DS_Store
+.idea/
+Thumbs.db
+
+# Go
 *.dll
 *.dylib
 *.exe
@@ -5,6 +11,5 @@
 *.out
 *.so
 *.test
-/docs/node_modules/
 /main
 /please
