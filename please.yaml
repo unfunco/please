@@ -1,4 +1,22 @@
 tasks:
+  build:
+    darwin:
+      arm64:
+        steps:
+        - name: Building darwin/arm64
+          exec: GOOS=darwin GOARCH=arm64 go build -o please_darwin_arm64
+
+    linux:
+      amd64:
+        steps:
+        - name: Building linux/amd64
+          exec: GOOS=linux GOARCH=amd64 go build -o please_linux_amd64
+
+      arm64:
+        steps:
+        - name: Building linux/arm64
+          exec: GOOS=linux GOARCH=arm64 go build -o please_linux_arm64
+
   check:
     formatting:
       steps:
