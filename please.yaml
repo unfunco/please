@@ -2,10 +2,16 @@ tasks:
   say:
     hello:
       steps:
-      - name: Say hello
-        exec: echo "Hello, world!"
+      - exec: echo "Hello, world!"
 
   beep:
     steps:
-    - name: Ring the terminal bell
-      exec: printf '\007'
+    - exec: printf '\007'
+
+  show:
+    progress:
+      steps:
+      - name: Doing something important
+        exec: sleep 2
+      - name: Doing more important things
+        exec: sleep 3
