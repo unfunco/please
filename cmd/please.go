@@ -11,8 +11,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 	"github.com/unfunco/please/internal/config"
+	"github.com/unfunco/please/internal/progress"
 )
 
 // New builds the please command from the repository's tasks.
@@ -61,12 +63,28 @@ func runSteps(cmd *cobra.Command, dir string, steps []config.Step) error {
 		if strings.TrimSpace(step.Exec) == "" {
 			return fmt.Errorf("%s: %s: missing exec", cmd.CommandPath(), name)
 		}
-		proc := exec.CommandContext(cmd.Context(), "sh", "-c", step.Exec)
-		proc.Dir = dir
-		proc.Stdin, proc.Stdout, proc.Stderr = cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()
-		if err := proc.Run(); err != nil {
+		if err := runStep(cmd, dir, step); err != nil {
 			return fmt.Errorf("%s: %s: %w", cmd.CommandPath(), name, err)
 		}
 	}
 	return nil
+}
+
+// runStep shows progress for named steps in a terminal. Other steps run with
+// direct access to the command's streams.
+func runStep(cmd *cobra.Command, dir string, step config.Step) error {
+	proc := exec.CommandContext(cmd.Context(), "sh", "-c", step.Exec)
+	proc.Dir = dir
+	proc.Stdin, proc.Stdout, proc.Stderr = cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()
+
+	out, ok := proc.Stderr.(term.File)
+	if step.Name == "" || !ok || !progress.Supported(proc.Stdout, proc.Stderr) {
+		return proc.Run()
+	}
+
+	spinner := progress.Start(out, step.Name)
+	proc.Stdout, proc.Stderr = spinner, spinner
+	err := proc.Run()
+	spinner.Stop(err == nil)
+	return err
 }
