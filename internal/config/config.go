@@ -1,78 +1,60 @@
 // SPDX-FileCopyrightText: 2023 Daniel Morris <daniel@honestempire.com>
 // SPDX-License-Identifier: MIT
 
-// Package config provides a parsing mechanism for the please configuration
-// file.
+// Package config loads tasks from a repository's please file.
 package config
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 )
 
-// Config defines the root configuration for please. A Config defines one or
-// more tasks, where each task is a collection of steps executed by the
-// please command.
 type Config struct {
+	Dir   string          `yaml:"-"`
 	Tasks map[string]Task `yaml:"tasks"`
 }
 
-// UnmarshalYAML implements the yaml.Unmarshaler interface for a Config.
-func (c *Config) UnmarshalYAML(node *yaml.Node) error {
-	if node.Kind != yaml.MappingNode {
-		return errors.New("config must be a mapping node")
-	}
-
-	c.Tasks = make(map[string]Task)
-	for i := 0; i < len(node.Content); i += 2 {
-		k := node.Content[i]
-		v := node.Content[i+1]
-		noun := k.Value
-		switch v.Kind {
-		case yaml.MappingNode:
-			tasks := make(map[string]Task)
-			n := yaml.Node{
-				Kind:    yaml.MappingNode,
-				Content: v.Content,
-			}
-			if err := n.Decode(&tasks); err != nil {
-				return err
-			}
-			for verb, b := range tasks {
-				c.Tasks[verb+" "+noun] = b
-			}
-		case yaml.SequenceNode:
-			var task Task
-			if err := v.Decode(&task); err != nil {
-				return err
-			}
-			c.Tasks[k.Value] = task
-		default:
-			return errors.New("task must be a mapping or sequence node")
-		}
-	}
-
-	return nil
-}
-
-// A Task represents a collection of steps to be executed by the please command
-// and is defined in the root configuration by a verb, or a combination of a
-// verb and a noun.
 type Task struct {
-	Steps []Step `yaml:"steps"`
+	Steps []Step          `yaml:"steps"`
+	Tasks map[string]Task `yaml:",inline"`
 }
 
-// A Step represents a single step in a task to be executed by the please
-// command.
 type Step struct {
-	Desc string `yaml:"desc"`
+	Name string `yaml:"name"`
 	Exec string `yaml:"exec"`
 }
 
-// Parse parses the input into a Config.
-func Parse(in []byte) (Config, error) {
-	var config Config
-	err := yaml.Unmarshal(in, &config)
-	return config, err
+// Load searches from the working directory up to the repository root.
+func Load() (Config, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return Config{}, err
+	}
+	for ; ; dir = filepath.Dir(dir) {
+		for _, name := range []string{"please.yaml", "please.yml"} {
+			path := filepath.Join(dir, name)
+			data, err := os.ReadFile(path)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				return Config{}, err
+			}
+			cfg := Config{Dir: dir}
+			if err := yaml.Unmarshal(data, &cfg); err != nil {
+				return Config{}, fmt.Errorf("%s: %w", path, err)
+			}
+			if len(cfg.Tasks) == 0 {
+				return Config{}, fmt.Errorf("%s: no tasks defined", path)
+			}
+			return cfg, nil
+		}
+		if _, err := os.Stat(filepath.Join(dir, ".git")); !errors.Is(err, os.ErrNotExist) || dir == filepath.Dir(dir) {
+			return Config{}, errors.New("no please.yaml or please.yml found")
+		}
+	}
 }
