@@ -6,6 +6,7 @@ package progress
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -128,14 +129,28 @@ func (s *Spinner) Stop(ok bool) {
 	s.done.Wait()
 
 	s.clear()
-	line := colour(green, "✓") + " " + s.name + "\n"
-	if !ok {
-		line = colour(red, "✗") + " " + s.name + "\n"
-	}
+	line := mark(ok) + " " + s.name + "\n"
 	if s.midLine {
 		line = "\n" + line
 	}
 	_, _ = s.out.Write([]byte(line))
+}
+
+// Report prints a tick beside name, or a cross if it failed. The mark is only
+// coloured in a terminal.
+func Report(out io.Writer, name string, ok bool) {
+	m := mark(ok)
+	if !Supported(out) {
+		m = ansi.Strip(m)
+	}
+	_, _ = io.WriteString(out, m+" "+name+"\n")
+}
+
+func mark(ok bool) string {
+	if ok {
+		return colour(green, "✓")
+	}
+	return colour(red, "✗")
 }
 
 func colour(code, text string) string {

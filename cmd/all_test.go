@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026 Daniel Morris <daniel@honestempire.com>
+// SPDX-License-Identifier: MIT
+
+package cmd
+
+import (
+	"bytes"
+	"os"
+	"strings"
+	"testing"
+)
+
+func runPlease(t *testing.T, tasks string, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("please.yaml", []byte(tasks), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	cmd := New()
+	cmd.SilenceErrors = true
+	cmd.SetIn(strings.NewReader("input"))
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	cmd.SetArgs(args)
+	err = cmd.Execute()
+	return out.String(), errOut.String(), err
+}
+
+func TestAllRunsInParallel(t *testing.T) {
+	// Each task only passes if the other starts before it finishes.
+	const tasks = `tasks:
+  build:
+    one:
+      steps:
+      - exec: touch one; for _ in $(seq 100); do test -f two && exit; sleep 0.05; done; exit 1
+    nested:
+      two:
+        steps:
+        - exec: touch two; for _ in $(seq 100); do test -f one && exit; sleep 0.05; done; exit 1
+`
+	if _, _, err := runPlease(t, tasks, "build", "--all", "--jobs", "2"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAllReportsEveryTask(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    steps:
+    - exec: cat; echo own
+    a:
+      steps:
+      - name: Compile
+        exec: printf partial; exit 1
+      - exec: echo skipped
+    b:
+      c:
+        steps:
+        - exec: echo first
+        - exec: echo second
+    build:
+      steps:
+      - name: Link
+        exec: echo broken >&2; exit 2
+  other:
+    steps:
+    - exec: echo other
+`
+	stdout, stderr, err := runPlease(t, tasks, "build", "--all", "--jobs", "1")
+	if want := "own\npartialfirst\nsecond\n"; stdout != want {
+		t.Errorf("stdout: got %q, want %q", stdout, want)
+	}
+	if want := "✓ build\n✗ a\n\n✓ b/c\n✗ build\nbroken\n"; stderr != want {
+		t.Errorf("stderr: got %q, want %q", stderr, want)
+	}
+	const want = "please build a: Compile: exit status 1\nplease build build: Link: exit status 2"
+	if err == nil || err.Error() != want {
+		t.Errorf("error: got %v, want %q", err, want)
+	}
+}
+
+func TestAllRejectsInvalidFlags(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    a:
+      steps:
+      - exec: echo ran
+`
+	for name, args := range map[string][]string{
+		"no jobs":          {"build", "--all", "--jobs", "0"},
+		"jobs without all": {"build", "--jobs", "2"},
+		"single task":      {"build", "a", "--all"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if stdout, _, err := runPlease(t, tasks, args...); err == nil || stdout != "" {
+				t.Errorf("expected an error before running, got %v and output %q", err, stdout)
+			}
+		})
+	}
+}
