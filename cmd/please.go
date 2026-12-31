@@ -5,9 +5,13 @@ package cmd
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -37,18 +41,34 @@ func New() *cobra.Command {
 
 func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
 	for name, task := range tasks {
+		var (
+			all  bool
+			jobs int
+		)
 		cmd := &cobra.Command{
 			Use:  name,
 			Args: cobra.NoArgs,
 			RunE: func(cmd *cobra.Command, _ []string) error {
+				if all {
+					return runAll(cmd, dir, task, jobs)
+				}
+				if cmd.Flags().Changed("jobs") {
+					return errors.New("--jobs can only be used with --all")
+				}
 				if len(task.Steps) == 0 {
 					return cmd.Help()
 				}
-				return runSteps(cmd, dir, task.Steps)
+				return runSteps(cmd.Context(), cmd.CommandPath(), dir, task.Steps, streams{
+					in:  cmd.InOrStdin(),
+					out: cmd.OutOrStdout(),
+					err: cmd.ErrOrStderr(),
+				})
 			},
 		}
 		if len(task.Tasks) > 0 {
 			cmd.Short = "Subcommands: " + strings.Join(slices.Sorted(maps.Keys(task.Tasks)), ", ")
+			cmd.Flags().BoolVar(&all, "all", false, "Run every task in this group in parallel")
+			cmd.Flags().IntVar(&jobs, "jobs", runtime.GOMAXPROCS(0), "Maximum tasks to run at once with --all")
 			addTasks(cmd, dir, task.Tasks)
 		} else if len(task.Steps) == 1 {
 			cmd.Short = task.Steps[0].Name
@@ -57,29 +77,35 @@ func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
 	}
 }
 
-func runSteps(cmd *cobra.Command, dir string, steps []config.Step) error {
+// streams connects steps to their input and output. A nil in is empty.
+type streams struct {
+	in       io.Reader
+	out, err io.Writer
+}
+
+func runSteps(ctx context.Context, commandPath, dir string, steps []config.Step, std streams) error {
 	for i, step := range steps {
 		name := cmp.Or(step.Name, fmt.Sprintf("step %d", i+1))
 		if strings.TrimSpace(step.Exec) == "" {
-			return fmt.Errorf("%s: %s: missing exec", cmd.CommandPath(), name)
+			return fmt.Errorf("%s: %s: missing exec", commandPath, name)
 		}
-		if err := runStep(cmd, dir, step); err != nil {
-			return fmt.Errorf("%s: %s: %w", cmd.CommandPath(), name, err)
+		if err := runStep(ctx, dir, step, std); err != nil {
+			return fmt.Errorf("%s: %s: %w", commandPath, name, err)
 		}
 	}
 	return nil
 }
 
 // runStep shows progress for named steps in a terminal. Other steps run with
-// direct access to the command's streams.
-func runStep(cmd *cobra.Command, dir string, step config.Step) error {
-	proc := exec.CommandContext(cmd.Context(), "sh", "-c", step.Exec)
+// direct access to the streams.
+func runStep(ctx context.Context, dir string, step config.Step, std streams) error {
+	proc := exec.CommandContext(ctx, "sh", "-c", step.Exec)
 	proc.Dir = dir
 	proc.Env = proc.Environ()
 	for name, value := range step.Env {
 		proc.Env = append(proc.Env, name+"="+value)
 	}
-	proc.Stdin, proc.Stdout, proc.Stderr = cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()
+	proc.Stdin, proc.Stdout, proc.Stderr = std.in, std.out, std.err
 
 	out, ok := proc.Stderr.(term.File)
 	if step.Name == "" || !ok || !progress.Supported(proc.Stdout, proc.Stderr) {
