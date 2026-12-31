@@ -75,6 +75,10 @@ func runSteps(cmd *cobra.Command, dir string, steps []config.Step) error {
 func runStep(cmd *cobra.Command, dir string, step config.Step) error {
 	proc := exec.CommandContext(cmd.Context(), "sh", "-c", step.Exec)
 	proc.Dir = dir
+	proc.Env = proc.Environ()
+	for name, value := range step.Env {
+		proc.Env = append(proc.Env, name+"="+value)
+	}
 	proc.Stdin, proc.Stdout, proc.Stderr = cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()
 
 	out, ok := proc.Stderr.(term.File)

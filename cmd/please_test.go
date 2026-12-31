@@ -40,3 +40,31 @@ func TestNestedTask(t *testing.T) {
 		t.Fatalf("expected only the first step's output, got %q", got)
 	}
 }
+
+func TestStepEnv(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("INHERITED", "inherited")
+	t.Setenv("OVERRIDDEN", "parent")
+	const tasks = `tasks:
+  show:
+    steps:
+    - env:
+        OVERRIDDEN: step
+      exec: &show printf '%s %s\n' "$INHERITED" "$OVERRIDDEN"
+    - exec: *show
+`
+	if err := os.WriteFile("please.yaml", []byte(tasks), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	cmd := New()
+	cmd.SetOut(&out)
+	cmd.SetArgs([]string{"show"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "inherited step\ninherited parent\n"; got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
