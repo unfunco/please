@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/unfunco/please/compare/v0.2.0...v0.3.0) (2027-01-01)
+
+
+### 🎉 New features
+
+* Add a GitHub Action to set up please ([#47](https://github.com/unfunco/please/issues/47)) ([de225f9](https://github.com/unfunco/please/commit/de225f9a6f0a2aa94dd85ebfa0ec96e85494dd92))
+* Support matrix tasks and direct exec ([#49](https://github.com/unfunco/please/issues/49)) ([948c6e7](https://github.com/unfunco/please/commit/948c6e7727fb022cd1cbb87f201d86ae49a59976))
+
+
+### ⚙️ Continuous integration
+
+* Standardise Dependabot configuration ([#50](https://github.com/unfunco/please/issues/50)) ([476f877](https://github.com/unfunco/please/commit/476f877dffe931d18eb4aa12ade667c017a6854f))
+
+
+### 🧹 Miscellaneous
+
+* Bump github.com/charmbracelet/x/ansi from 0.12.0 to 0.12.2 ([#51](https://github.com/unfunco/please/issues/51)) ([b6827ce](https://github.com/unfunco/please/commit/b6827ce8d00058cd887260fcd60886bc1c411344))
+
 ## [0.2.0](https://github.com/unfunco/please/compare/v0.1.0...v0.2.0) (2027-01-01)
 
 
