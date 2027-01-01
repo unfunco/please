@@ -3,7 +3,7 @@ description: Installs please and adds it to the PATH.
 
 inputs:
   please-version:
-    default: v0.2.0 # x-release-please-version
+    default: v0.3.0 # x-release-please-version
     description: The please version to install.
     required: false
 
