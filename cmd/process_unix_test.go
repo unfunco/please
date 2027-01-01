@@ -71,7 +71,7 @@ func TestCancelQueuedTasks(t *testing.T) {
 		"first":  {Steps: []*config.Step{{Exec: "true"}}},
 		"queued": {Steps: []*config.Step{{Exec: "true"}}},
 	}}
-	err := runAll(cmd, t.TempDir(), tasks, 1)
+	err := runAll(cmd, t.TempDir(), tasks, 1, false)
 	if !errors.Is(err, context.Canceled) || strings.Contains(status.out.String(), "queued") {
 		t.Fatalf("status %q, error %v", status.out.String(), err)
 	}

@@ -29,6 +29,20 @@ func runPlease(t *testing.T, tasks string, args ...string) (stdout, stderr strin
 	return out.String(), errOut.String(), err
 }
 
+func TestAllWithoutProgress(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    app:
+      steps:
+      - name: Compile
+        exec: cat; echo output; echo diagnostic >&2; exit 1
+`
+	stdout, stderr, err := runPlease(t, tasks, "--no-progress", "build", "--all")
+	if stdout != "output\n" || stderr != "diagnostic\n" || err == nil {
+		t.Fatalf("stdout %q, stderr %q, error %v", stdout, stderr, err)
+	}
+}
+
 func TestAllRunsInParallel(t *testing.T) {
 	// Each task only passes if the other starts before it finishes.
 	const tasks = `tasks:
