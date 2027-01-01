@@ -73,12 +73,29 @@ func TestAllReportsEveryTask(t *testing.T) {
 	if want := "own\npartialfirst\nsecond\n"; stdout != want {
 		t.Errorf("stdout: got %q, want %q", stdout, want)
 	}
-	if want := "✓ build\n✗ a\n\n✓ b/c\n✗ build\nbroken\n"; stderr != want {
+	if want := "✓ build\n✗ a\n✓ b/c\n✗ build\nbroken\n"; stderr != want {
 		t.Errorf("stderr: got %q, want %q", stderr, want)
 	}
 	const want = "please build a: Compile: exit status 1\nplease build build: Link: exit status 2"
 	if err == nil || err.Error() != want {
 		t.Errorf("error: got %v, want %q", err, want)
+	}
+}
+
+func TestAllFinishesStderrBeforeNextStatus(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    a:
+      steps:
+      - exec: printf partial >&2
+      - exec: echo complete
+    b:
+      steps:
+      - exec: echo next
+`
+	stdout, stderr, err := runPlease(t, tasks, "build", "--all", "--jobs", "1")
+	if err != nil || stdout != "complete\nnext\n" || stderr != "✓ a\npartial\n✓ b\n" {
+		t.Fatalf("stdout %q, stderr %q, error %v", stdout, stderr, err)
 	}
 }
 

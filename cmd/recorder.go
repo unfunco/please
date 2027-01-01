@@ -22,10 +22,10 @@ type recordHeader [9]byte
 // Each write includes its destination and length so the index doesn't grow
 // in memory when the recording spills to disk.
 type recorder struct {
-	mu      sync.Mutex
-	buf     bytes.Buffer
-	file    *os.File
-	midLine bool
+	mu            sync.Mutex
+	buf           bytes.Buffer
+	file          *os.File
+	stderrMidLine bool
 }
 
 type recordedStream struct {
@@ -58,7 +58,9 @@ func (s recordedStream) Write(p []byte) (int, error) {
 	if _, err := dst.Write(header[:]); err != nil {
 		return 0, err
 	}
-	r.midLine = p[len(p)-1] != '\n'
+	if s.stderr {
+		r.stderrMidLine = p[len(p)-1] != '\n'
+	}
 	return dst.Write(p)
 }
 
@@ -115,7 +117,7 @@ func (r *recorder) replay(stdout, stderr io.Writer) error {
 			return io.ErrUnexpectedEOF
 		}
 	}
-	if r.midLine {
+	if r.stderrMidLine {
 		_, err := io.WriteString(stderr, "\n")
 		return err
 	}
