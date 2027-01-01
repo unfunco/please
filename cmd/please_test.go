@@ -66,6 +66,25 @@ func TestInvalidConfigRunsNothing(t *testing.T) {
 	}
 }
 
+func TestHelpWithMalformedConfig(t *testing.T) {
+	for _, args := range [][]string{
+		{"build", "--help"}, {"help", "build"}, {"--file", "please.yaml", "build", "-h"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			out, _, err := runPlease(t, "tasks: [", args...)
+			if err == nil || !strings.Contains(err.Error(), "please.yaml: yaml:") || out != "" {
+				t.Fatalf("expected the YAML error instead of root help, got %v, stdout %q", err, out)
+			}
+		})
+	}
+	t.Run("root help", func(t *testing.T) {
+		out, _, err := runPlease(t, "tasks: [", "--help")
+		if err != nil || !strings.Contains(out, "Run tasks") {
+			t.Fatalf("expected root help, got %v, stdout %q", err, out)
+		}
+	})
+}
+
 func TestExplicitFile(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile("please.yaml", []byte("tasks: ["), 0o600); err != nil {

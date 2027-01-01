@@ -36,12 +36,24 @@ func New(args ...string) *cobra.Command {
 		SilenceUsage: true,
 	}
 	please.SetArgs(args)
+	please.PersistentFlags().String("file", "", "Use this task file instead of searching parent directories")
 	dryRun := please.PersistentFlags().Bool("dry-run", false, "Show the task file and commands without running them")
 
-	cfg, err := loadConfig(please, args)
+	// The file determines which commands exist. Parse global flags first so
+	// we can distinguish task requests from help about please itself.
+	flags := pflag.NewFlagSet(please.Name(), pflag.ContinueOnError)
+	flags.BoolP("help", "h", false, "")
+	flags.BoolP("version", "v", false, "")
+	flags.AddFlagSet(please.PersistentFlags())
+	flags.ParseErrorsAllowlist.UnknownFlagsHandling = pflag.PassUnknownFlagToArgs
+	cfg, err := loadConfig(flags, args)
 	if err != nil {
-		// Task names and flags aren't registered when the configuration fails.
-		// Report the cause rather than an unknown command or flag.
+		// Without task commands Cobra would show root help for task --help
+		// or help task. Dispatch both to the original configuration error.
+		if flags.Arg(0) == "help" && flags.NArg() > 1 {
+			please.SetArgs([]string{})
+		}
+		please.DisableFlagParsing = flags.NArg() > 0
 		please.Args = cobra.ArbitraryArgs
 		please.SetFlagErrorFunc(func(*cobra.Command, error) error { return err })
 		please.RunE = func(*cobra.Command, []string) error { return err }
@@ -52,24 +64,21 @@ func New(args ...string) *cobra.Command {
 	return please
 }
 
-// The file determines which commands exist, so read --file before Cobra
-// resolves the command. Cobra still parses and validates all flags normally.
-func loadConfig(cmd *cobra.Command, args []string) (config.Config, error) {
-	file := cmd.PersistentFlags().String("file", "", "Use this task file instead of searching parent directories")
-	flags := pflag.NewFlagSet(cmd.Name(), pflag.ContinueOnError)
-	flags.AddFlag(cmd.PersistentFlags().Lookup("file"))
-	flags.BoolP("help", "h", false, "")
-	flags.ParseErrorsAllowlist.UnknownFlagsHandling = pflag.PassUnknownFlagToArgs
+func loadConfig(flags *pflag.FlagSet, args []string) (config.Config, error) {
 	if err := flags.Parse(args); err != nil {
 		return config.Config{}, err
 	}
 	if !flags.Changed("file") {
 		return config.Load()
 	}
-	if *file == "" {
+	file, err := flags.GetString("file")
+	if err != nil {
+		return config.Config{}, err
+	}
+	if file == "" {
 		return config.Config{}, errors.New("--file cannot be empty")
 	}
-	return config.LoadFile(*file)
+	return config.LoadFile(file)
 }
 
 func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, dryRun *bool) {
