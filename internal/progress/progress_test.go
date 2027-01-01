@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -67,16 +68,26 @@ func TestSpinner(t *testing.T) {
 }
 
 func TestSpinnerAnimates(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
 	out, err := os.Create(filepath.Join(t.TempDir(), "out"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = out.Close() }()
 
-	s := Start(out, "Build")
-	time.Sleep(3 * interval)
-	s.Stop(true)
-	if s.frame == 0 {
-		t.Error("spinner did not advance")
+	synctest.Test(t, func(t *testing.T) {
+		s := Start(out, "Build")
+		synctest.Wait()
+		time.Sleep(interval)
+		synctest.Wait()
+		s.Stop(true)
+	})
+	got, err := os.ReadFile(out.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = clearLine + "● Build" + clearLine + "◉ Build" + clearLine + "✓ Build\n"
+	if string(got) != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

@@ -12,6 +12,57 @@ import (
 	"testing"
 )
 
+func TestLoadPrecedence(t *testing.T) {
+	const valid = "tasks: {a: {steps: [{exec: echo}]}}"
+	for _, tt := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{
+			name:  "nearest file wins regardless of extension",
+			files: map[string]string{"please.yaml": valid, "src/please.yml": valid},
+			want:  "src/please.yml",
+		},
+		{
+			name:  "yaml before yml in the same directory",
+			files: map[string]string{"please.yaml": valid, "please.yml": valid},
+			want:  "please.yaml",
+		},
+		{
+			name:  "invalid file stops discovery",
+			files: map[string]string{"please.yaml": valid, "src/please.yml": valid, "src/please.yaml": "tasks: ["},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.MkdirAll("src/app", 0o700); err != nil {
+				t.Fatal(err)
+			}
+			for path, data := range tt.files {
+				if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Chdir("src/app")
+			cfg, err := Load()
+			if tt.want == "" {
+				if err == nil || !strings.Contains(err.Error(), "src/please.yaml: yaml:") {
+					t.Fatalf("expected the nearest file's error, got %v", err)
+				}
+				return
+			}
+			want, pathErr := filepath.Abs(filepath.Join("../..", tt.want))
+			if pathErr != nil {
+				t.Fatal(pathErr)
+			}
+			if err != nil || cfg.Path != want {
+				t.Fatalf("got %q, %v, want %q", cfg.Path, err, want)
+			}
+		})
+	}
+}
+
 func TestLoadRepositoryMarkerError(t *testing.T) {
 	t.Chdir(t.TempDir())
 	// A symlink loop fails consistently even when running as root.
