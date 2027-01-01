@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
@@ -101,6 +102,7 @@ func runSteps(ctx context.Context, commandPath, dir string, steps []*config.Step
 // direct access to the streams.
 func runStep(ctx context.Context, dir string, step *config.Step, std streams) error {
 	proc := exec.CommandContext(ctx, "sh", "-c", step.Exec)
+	proc.WaitDelay = 2 * time.Second
 	proc.Dir = dir
 	proc.Env = proc.Environ()
 	for name, value := range step.Env {
@@ -110,12 +112,12 @@ func runStep(ctx context.Context, dir string, step *config.Step, std streams) er
 
 	out, ok := proc.Stderr.(term.File)
 	if step.Name == "" || !ok || !progress.Supported(proc.Stdout, proc.Stderr) {
-		return proc.Run()
+		return runProcess(proc)
 	}
 
 	spinner := progress.Start(out, step.Name)
 	proc.Stdout, proc.Stderr = spinner, spinner
-	err := proc.Run()
+	err := runProcess(proc)
 	spinner.Stop(err == nil)
 	return err
 }
