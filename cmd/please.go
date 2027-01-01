@@ -4,7 +4,6 @@
 package cmd
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -124,8 +123,11 @@ type streams struct {
 
 func runSteps(ctx context.Context, commandPath, dir string, steps []*config.Step, std streams) error {
 	for i, step := range steps {
-		name := cmp.Or(step.Name, fmt.Sprintf("step %d", i+1))
 		if err := runStep(ctx, dir, step, std); err != nil {
+			name := step.Name
+			if name == "" {
+				name = fmt.Sprintf("step %d", i+1)
+			}
 			return fmt.Errorf("%s: %s: %w", commandPath, name, err)
 		}
 	}
