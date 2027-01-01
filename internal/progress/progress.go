@@ -28,7 +28,7 @@ const (
 var frames = []string{"●", "◉", "◎", "○", "◎", "◉"}
 
 // Supported reports whether every stream can display a spinner.
-func Supported(streams ...any) bool {
+func Supported(streams ...io.Writer) bool {
 	if os.Getenv("TERM") == "dumb" {
 		return false
 	}
