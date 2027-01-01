@@ -45,20 +45,27 @@ func TestAllWithoutProgress(t *testing.T) {
 	}
 }
 
-func TestAllRunsInParallel(t *testing.T) {
-	// Each task only passes if the other starts before it finishes.
+func TestAllJobLimit(t *testing.T) {
+	// The first two tasks must overlap. The third must wait until one of
+	// them has finished, even though one task is in a nested group.
 	const tasks = `tasks:
   build:
     one:
       steps:
       - exec: touch one; for _ in $(seq 100); do test -f two && exit; sleep 0.05; done; exit 1
+      - exec: touch finished
     nested:
       two:
         steps:
         - exec: touch two; for _ in $(seq 100); do test -f one && exit; sleep 0.05; done; exit 1
+        - exec: touch finished
+    three:
+      steps:
+      - exec: test -f finished && echo third
 `
-	if _, _, err := runPlease(t, tasks, "build", "--all", "--jobs", "2"); err != nil {
-		t.Fatal(err)
+	stdout, stderr, err := runPlease(t, tasks, "build", "--all", "--jobs", "2")
+	if err != nil || stdout != "third\n" {
+		t.Fatalf("stdout %q, stderr %q, error %v", stdout, stderr, err)
 	}
 }
 
