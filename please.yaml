@@ -24,7 +24,7 @@ tasks:
         env:
           PRETTIER_MODE: --check
         exec: &prettier >-
-          npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml
+          npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml@0.4.3
           --call 'prettier "$PRETTIER_MODE" .
           --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
 
