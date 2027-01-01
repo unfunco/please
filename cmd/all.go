@@ -4,11 +4,9 @@
 package cmd
 
 import (
-	"bytes"
 	"cmp"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -48,10 +46,7 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 	}
 
 	stdout, stderr := cmd.OutOrStdout(), cmd.ErrOrStderr()
-	if progress.Supported(stdout, stderr) {
-		// Sharing a stream keeps a task's output in the order it was written.
-		stdout = stderr
-	}
+	terminal := progress.Supported(stdout, stderr)
 
 	var (
 		wg       sync.WaitGroup
@@ -65,53 +60,27 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 			defer func() { <-slots }()
 
 			var rec recorder
+			defer rec.close()
+			out := recordedStream{rec: &rec}
+			errOut := recordedStream{rec: &rec, stderr: true}
+			if terminal {
+				// Give os/exec one pipe so the terminal sees writes in order.
+				out = errOut
+			}
 			commandPath := strings.Join(append([]string{cmd.CommandPath()}, t.path...), " ")
 			errs[i] = runSteps(cmd.Context(), commandPath, dir, t.steps, streams{
-				out: recordedStream{&rec, stdout},
-				err: recordedStream{&rec, stderr},
+				out: out,
+				err: errOut,
 			})
 
 			printing.Lock()
 			defer printing.Unlock()
 			progress.Report(stderr, cmp.Or(strings.Join(t.path, "/"), cmd.Name()), errs[i] == nil)
-			rec.replay(stderr)
+			if err := rec.replay(stdout, stderr); err != nil {
+				errs[i] = errors.Join(errs[i], fmt.Errorf("%s: replay output: %w", commandPath, err))
+			}
 		})
 	}
 	wg.Wait()
 	return errors.Join(errs...)
-}
-
-// recorder holds a task's output until it can be printed without mixing with
-// the output of other tasks.
-type recorder struct {
-	mu     sync.Mutex
-	writes []recordedWrite
-}
-
-type recordedWrite struct {
-	dst  io.Writer
-	data []byte
-}
-
-type recordedStream struct {
-	rec *recorder
-	dst io.Writer
-}
-
-func (s recordedStream) Write(p []byte) (int, error) {
-	s.rec.mu.Lock()
-	defer s.rec.mu.Unlock()
-	s.rec.writes = append(s.rec.writes, recordedWrite{s.dst, bytes.Clone(p)})
-	return len(p), nil
-}
-
-// replay prints the recorded output, ending an unfinished line on stderr so
-// that stdout is left as the task wrote it.
-func (r *recorder) replay(stderr io.Writer) {
-	for _, w := range r.writes {
-		_, _ = w.dst.Write(w.data)
-	}
-	if n := len(r.writes); n > 0 && !bytes.HasSuffix(r.writes[n-1].data, []byte("\n")) {
-		_, _ = io.WriteString(stderr, "\n")
-	}
 }
