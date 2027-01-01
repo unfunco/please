@@ -89,10 +89,14 @@ func decode(data []byte) (Config, error) {
 
 var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
+func invalidTaskRune(r rune) bool {
+	// Format controls can hide characters or change their display order.
+	return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
+}
+
 func validateTasks(parent string, tasks map[string]Task) error {
 	for _, name := range slices.Sorted(maps.Keys(tasks)) {
-		if name == "" || strings.HasPrefix(name, "-") ||
-			strings.ContainsFunc(name, unicode.IsSpace) || strings.ContainsFunc(name, unicode.IsControl) {
+		if name == "" || strings.HasPrefix(name, "-") || strings.ContainsFunc(name, invalidTaskRune) {
 			return fmt.Errorf("%sinvalid task name %q", parent, name)
 		}
 		if parent == "" {

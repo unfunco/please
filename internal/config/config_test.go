@@ -18,8 +18,13 @@ func TestInvalidConfig(t *testing.T) {
 		{"empty task", "tasks: {build: {app: {}}}", "build app: no steps or subtasks"},
 		{"blank name", "tasks: {'': {}}", `invalid task name ""`},
 		{"multiple words", "tasks: {two words: {}}", `invalid task name "two words"`},
+		{"non-breaking space", `tasks: {"two\u00a0words": {}}`, `invalid task name "two\u00a0words"`},
+		{"control character", `tasks: {"build\x1b": {}}`, `invalid task name "build\x1b"`},
+		{"zero-width space", `tasks: {"bu\u200bild": {steps: [{exec: echo}]}}`, `invalid task name "bu\u200bild"`},
+		{"text direction override", `tasks: {build: {"a\u202eb": {steps: [{exec: echo}]}}}`, `invalid task name "a\u202eb"`},
 		{"flag", "tasks: {build: {--all: {}}}", `invalid task name "--all"`},
 		{"reserved command", "tasks: {help: {}}", `reserved task name "help"`},
+		{"hidden command", "tasks: {__completeNoDesc: {}}", `reserved task name "__completeNoDesc"`},
 		{"unknown step field", "tasks: {build: {app: {steps: [{exec: echo, envs: {}}]}}}", "field envs not found"},
 		{"blank command", "tasks: {build: {steps: [{exec: '  '}]}}", "build: step 1: missing exec"},
 		{"empty list item", "tasks: {a: {steps: [{exec: echo}, null]}}", "a: step 2: missing exec"},
@@ -33,5 +38,17 @@ func TestInvalidConfig(t *testing.T) {
 				t.Fatalf("expected an error containing %q, got %v", tt.want, err)
 			}
 		})
+	}
+}
+
+func TestValidTaskNames(t *testing.T) {
+	const data = `tasks:
+  "pr\u00e9parer":
+    help:
+      steps:
+      - exec: echo
+`
+	if _, err := decode([]byte(data)); err != nil {
+		t.Fatal(err)
 	}
 }
