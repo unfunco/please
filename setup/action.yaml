@@ -1,0 +1,56 @@
+name: Set up please
+description: Installs please and adds it to the PATH.
+
+inputs:
+  please-version:
+    default: v0.2.0 # x-release-please-version
+    description: The please version to install.
+    required: false
+
+runs:
+  using: composite
+  steps:
+  - name: Install please
+    env:
+      PLEASE_VERSION: ${{ inputs.please-version }}
+    run: |
+      case "$RUNNER_OS/$RUNNER_ARCH" in
+        Linux/X64) TARGET=linux_amd64 ;;
+        Linux/ARM64) TARGET=linux_arm64 ;;
+        macOS/ARM64) TARGET=darwin_arm64 ;;
+        *)
+          echo "::error::please is not available for $RUNNER_OS/$RUNNER_ARCH"
+          exit 1
+          ;;
+      esac
+
+      VERSION="v${PLEASE_VERSION#v}"
+      ASSET="please_$TARGET.tar.gz"
+      RELEASE_URL="https://github.com/unfunco/please/releases/download/$VERSION"
+      INSTALL_DIRECTORY="$RUNNER_TEMP/please/$VERSION"
+
+      mkdir -p "$INSTALL_DIRECTORY/bin"
+      cd "$INSTALL_DIRECTORY"
+
+      for FILE in "$ASSET" checksums.txt; do
+        if ! curl -fsSL --retry 3 -o "$FILE" "$RELEASE_URL/$FILE"; then
+          echo "::error::Could not download $FILE for please $VERSION"
+          exit 1
+        fi
+      done
+
+      # macOS doesn't reliably provide sha256sum, and minimal Linux images don't
+      # always provide shasum.
+      CHECKSUM=(sha256sum)
+      if [[ "$RUNNER_OS" == macOS ]]; then
+        CHECKSUM=(shasum -a 256)
+      fi
+      if ! grep -F "  $ASSET" checksums.txt | "${CHECKSUM[@]}" -c -; then
+        echo "::error::Could not verify the checksum of $ASSET"
+        exit 1
+      fi
+
+      tar -xzf "$ASSET" -C bin please
+      bin/please --version
+      echo "$INSTALL_DIRECTORY/bin" >> "$GITHUB_PATH"
+    shell: bash
