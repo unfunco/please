@@ -25,7 +25,11 @@ type Config struct {
 	Tasks map[string]Task `yaml:"tasks"`
 }
 
+// Task has steps, subtasks or both. Loading a file replaces Exec and Matrix with
+// the steps and subtasks they describe.
 type Task struct {
+	Exec   *string `yaml:"exec"`
+	Matrix *Matrix `yaml:"matrix"`
 	// Pointers preserve empty YAML list items so validation can reject them.
 	Steps []*Step         `yaml:"steps"`
 	Tasks map[string]Task `yaml:",inline"`
@@ -94,7 +98,7 @@ func decode(data []byte) (Config, error) {
 	} else if !errors.Is(err, io.EOF) {
 		return Config{}, err
 	}
-	if err := validateTasks("", cfg.Tasks); err != nil {
+	if err := resolveTasks("", cfg.Tasks); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
@@ -107,9 +111,14 @@ func invalidTaskRune(r rune) bool {
 	return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
 }
 
-func validateTasks(parent string, tasks map[string]Task) error {
+func invalidTaskName(name string) bool {
+	return name == "" || strings.HasPrefix(name, "-") || strings.ContainsFunc(name, invalidTaskRune)
+}
+
+// resolveTasks validates tasks and expands their shorthand in place.
+func resolveTasks(parent string, tasks map[string]Task) error {
 	for _, name := range slices.Sorted(maps.Keys(tasks)) {
-		if name == "" || strings.HasPrefix(name, "-") || strings.ContainsFunc(name, invalidTaskRune) {
+		if invalidTaskName(name) {
 			return fmt.Errorf("%sinvalid task name %q", parent, name)
 		}
 		if parent == "" {
@@ -120,6 +129,16 @@ func validateTasks(parent string, tasks map[string]Task) error {
 		}
 		path := parent + name
 		task := tasks[name]
+		if task.Exec != nil {
+			if len(task.Steps) > 0 {
+				return fmt.Errorf("%s: exec can't be combined with steps", path)
+			}
+			step := &Step{Exec: *task.Exec}
+			if err := step.validate(); err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			task.Exec, task.Steps = nil, []*Step{step}
+		}
 		if len(task.Steps) == 0 && len(task.Tasks) == 0 {
 			return fmt.Errorf("%s: no steps or subtasks defined", path)
 		}
@@ -128,7 +147,18 @@ func validateTasks(parent string, tasks map[string]Task) error {
 				return fmt.Errorf("%s: step %d: %w", path, i+1, err)
 			}
 		}
-		if err := validateTasks(path+" ", task.Tasks); err != nil {
+		if task.Matrix != nil {
+			if len(task.Tasks) > 0 {
+				return fmt.Errorf("%s: matrix can't be combined with subtasks", path)
+			}
+			expanded, err := task.Matrix.expand(task.Steps)
+			if err != nil {
+				return fmt.Errorf("%s: matrix: %w", path, err)
+			}
+			task = Task{Tasks: expanded}
+		}
+		tasks[name] = task
+		if err := resolveTasks(path+" ", task.Tasks); err != nil {
 			return err
 		}
 	}

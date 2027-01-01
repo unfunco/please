@@ -41,7 +41,8 @@ jobs:
         needs.release.outputs.tag-name || 'v0.0.0' }}
       ref: ${{ needs.release.outputs.tag-name }}
       targets: >-
-        [{"goos":"darwin","goarch":"arm64"},
+        [{"goos":"darwin","goarch":"amd64"},
+        {"goos":"darwin","goarch":"arm64"},
         {"goos":"linux","goarch":"amd64"},
         {"goos":"linux","goarch":"arm64"}]
 

@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -90,7 +91,9 @@ func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, 
 			cmd.Flags().IntVar(&jobs, "jobs", runtime.GOMAXPROCS(0), "Maximum tasks to run at once with --all")
 			addTasks(cmd, file, task.Tasks, opts)
 		} else if len(task.Steps) == 1 {
-			cmd.Short = task.Steps[0].Name
+			command, _, _ := strings.Cut(strings.TrimSpace(task.Steps[0].Exec), "\n")
+			// Help capitalises the first word, which would corrupt a bare command.
+			cmd.Short = cmp.Or(task.Steps[0].Name, "Run: "+command)
 		}
 		parent.AddCommand(cmd)
 	}
