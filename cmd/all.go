@@ -40,7 +40,7 @@ func collect(path []string, task config.Task) []groupTask {
 }
 
 // runAll runs up to jobs tasks at once. A failure doesn't stop other tasks.
-func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
+func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int, noProgress bool) error {
 	tasks := collect(nil, task)
 	if len(tasks) == 0 {
 		return fmt.Errorf("%s: no tasks have steps", cmd.CommandPath())
@@ -87,9 +87,11 @@ schedule:
 
 			printing.Lock()
 			defer printing.Unlock()
-			label := cmp.Or(strings.Join(t.path, "/"), cmd.Name())
-			if err := progress.Report(stderr, label, errs[i] == nil); err != nil {
-				errs[i] = errors.Join(errs[i], fmt.Errorf("%s: report status: %w", commandPath, err))
+			if !noProgress {
+				label := cmp.Or(strings.Join(t.path, "/"), cmd.Name())
+				if err := progress.Report(stderr, label, errs[i] == nil); err != nil {
+					errs[i] = errors.Join(errs[i], fmt.Errorf("%s: report status: %w", commandPath, err))
+				}
 			}
 			if err := rec.replay(stdout, stderr); err != nil {
 				errs[i] = errors.Join(errs[i], fmt.Errorf("%s: replay output: %w", commandPath, err))

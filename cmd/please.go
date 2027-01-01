@@ -35,6 +35,7 @@ func New(args ...string) *cobra.Command {
 		Short:        "Run tasks defined in please.yaml or please.yml",
 		SilenceUsage: true,
 	}
+	noProgress := please.PersistentFlags().Bool("no-progress", false, "Disable spinners and task status lines")
 	please.SetArgs(args)
 	please.PersistentFlags().String("file", "", "Use this task file instead of searching parent directories")
 	dryRun := please.PersistentFlags().Bool("dry-run", false, "Show the task file and commands without running them")
@@ -60,7 +61,7 @@ func New(args ...string) *cobra.Command {
 		return please
 	}
 
-	addTasks(please, cfg.Path, cfg.Tasks, dryRun)
+	addTasks(please, cfg.Path, cfg.Tasks, dryRun, noProgress)
 	return please
 }
 
@@ -81,7 +82,7 @@ func loadConfig(flags *pflag.FlagSet, args []string) (config.Config, error) {
 	return config.LoadFile(file)
 }
 
-func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, dryRun *bool) {
+func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, dryRun, noProgress *bool) {
 	dir := filepath.Dir(file)
 	for name, task := range tasks {
 		var (
@@ -109,12 +110,13 @@ func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, 
 					return preview(cmd, file, selected)
 				}
 				if all {
-					return runAll(cmd, dir, task, jobs)
+					return runAll(cmd, dir, task, jobs, *noProgress)
 				}
 				return runSteps(cmd.Context(), cmd.CommandPath(), dir, task.Steps, streams{
-					in:  cmd.InOrStdin(),
-					out: cmd.OutOrStdout(),
-					err: cmd.ErrOrStderr(),
+					in:         cmd.InOrStdin(),
+					out:        cmd.OutOrStdout(),
+					err:        cmd.ErrOrStderr(),
+					noProgress: *noProgress,
 				})
 			},
 		}
@@ -122,7 +124,7 @@ func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, 
 			cmd.Short = "Subcommands: " + strings.Join(slices.Sorted(maps.Keys(task.Tasks)), ", ")
 			cmd.Flags().BoolVar(&all, "all", false, "Run every task in this group in parallel")
 			cmd.Flags().IntVar(&jobs, "jobs", runtime.GOMAXPROCS(0), "Maximum tasks to run at once with --all")
-			addTasks(cmd, file, task.Tasks, dryRun)
+			addTasks(cmd, file, task.Tasks, dryRun, noProgress)
 		} else if len(task.Steps) == 1 {
 			cmd.Short = task.Steps[0].Name
 		}
@@ -150,8 +152,9 @@ func preview(cmd *cobra.Command, file string, tasks []groupTask) error {
 
 // streams connects steps to their input and output. A nil in is empty.
 type streams struct {
-	in       io.Reader
-	out, err io.Writer
+	in         io.Reader
+	out, err   io.Writer
+	noProgress bool
 }
 
 func runSteps(ctx context.Context, commandPath, dir string, steps []*config.Step, std streams) error {
@@ -177,7 +180,7 @@ func runStep(ctx context.Context, dir string, step *config.Step, std streams) er
 	proc.Stdin, proc.Stdout, proc.Stderr = std.in, std.out, std.err
 
 	out, ok := proc.Stderr.(term.File)
-	if step.Name == "" || !ok || !progress.Supported(proc.Stdout, proc.Stderr) {
+	if std.noProgress || step.Name == "" || !ok || !progress.Supported(proc.Stdout, proc.Stderr) {
 		return runProcess(proc)
 	}
 
