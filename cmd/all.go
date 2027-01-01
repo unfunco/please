@@ -19,7 +19,7 @@ import (
 
 type groupTask struct {
 	path  []string
-	steps []config.Step
+	steps []*config.Step
 }
 
 // collect returns task and everything nested within it that has steps. The

@@ -31,6 +31,10 @@ func New() *cobra.Command {
 
 	cfg, err := config.Load()
 	if err != nil {
+		// Task names and flags aren't registered when the configuration fails.
+		// Report the cause rather than an unknown command or flag.
+		please.Args = cobra.ArbitraryArgs
+		please.SetFlagErrorFunc(func(*cobra.Command, error) error { return err })
 		please.RunE = func(*cobra.Command, []string) error { return err }
 		return please
 	}
@@ -83,12 +87,9 @@ type streams struct {
 	out, err io.Writer
 }
 
-func runSteps(ctx context.Context, commandPath, dir string, steps []config.Step, std streams) error {
+func runSteps(ctx context.Context, commandPath, dir string, steps []*config.Step, std streams) error {
 	for i, step := range steps {
 		name := cmp.Or(step.Name, fmt.Sprintf("step %d", i+1))
-		if strings.TrimSpace(step.Exec) == "" {
-			return fmt.Errorf("%s: %s: missing exec", commandPath, name)
-		}
 		if err := runStep(ctx, dir, step, std); err != nil {
 			return fmt.Errorf("%s: %s: %w", commandPath, name, err)
 		}
@@ -98,7 +99,7 @@ func runSteps(ctx context.Context, commandPath, dir string, steps []config.Step,
 
 // runStep shows progress for named steps in a terminal. Other steps run with
 // direct access to the streams.
-func runStep(ctx context.Context, dir string, step config.Step, std streams) error {
+func runStep(ctx context.Context, dir string, step *config.Step, std streams) error {
 	proc := exec.CommandContext(ctx, "sh", "-c", step.Exec)
 	proc.Dir = dir
 	proc.Env = proc.Environ()
