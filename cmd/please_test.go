@@ -208,3 +208,56 @@ func TestStepEnv(t *testing.T) {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
 }
+
+func TestMatrix(t *testing.T) {
+	// Z sorts after A, so the command path must follow the written order.
+	const tasks = `tasks:
+  build:
+    matrix:
+      Z: [one, two, three]
+      A: [1.10, yes]
+      exclude:
+      - Z: one
+        A: yes
+      - Z: three
+    steps:
+    - exec: printf '%s ' "$Z"
+    - exec: echo "$A"
+    - exec: echo "$Z"
+      env: {Z: step}
+`
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"build", "two", "yes"}, "two yes\nstep\n"},
+		{[]string{"build", "two", "--all", "--jobs", "1"}, "two 1.10\nstep\ntwo yes\nstep\n"},
+		{[]string{"build", "--all", "--jobs", "1"}, "one 1.10\nstep\ntwo 1.10\nstep\ntwo yes\nstep\n"},
+	} {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			stdout, stderr, err := runPlease(t, tasks, tt.args...)
+			if err != nil || stdout != tt.want {
+				t.Fatalf("stdout %q, stderr %q, error %v", stdout, stderr, err)
+			}
+		})
+	}
+}
+
+func TestDirectExec(t *testing.T) {
+	const tasks = `tasks:
+  check:
+    exec: echo own
+    vet:
+      exec: |
+        echo vetted
+        echo done
+`
+	stdout, stderr, err := runPlease(t, tasks, "check", "--all", "--jobs", "1")
+	if err != nil || stdout != "own\nvetted\ndone\n" {
+		t.Fatalf("stdout %q, stderr %q, error %v", stdout, stderr, err)
+	}
+	stdout, _, err = runPlease(t, tasks, "check", "--help")
+	if err != nil || !strings.Contains(stdout, "Run: echo vetted") || strings.Contains(stdout, "echo done") {
+		t.Fatalf("expected the command's first line in the help, got %v, stdout %q", err, stdout)
+	}
+}

@@ -17,6 +17,7 @@ runs:
       case "$RUNNER_OS/$RUNNER_ARCH" in
         Linux/X64) TARGET=linux_amd64 ;;
         Linux/ARM64) TARGET=linux_arm64 ;;
+        macOS/X64) TARGET=darwin_amd64 ;;
         macOS/ARM64) TARGET=darwin_arm64 ;;
         *)
           echo "::error::please is not available for $RUNNER_OS/$RUNNER_ARCH"

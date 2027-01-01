@@ -1,21 +1,13 @@
 tasks:
   build:
-    darwin:
-      arm64:
-        steps:
-        - name: Build for macOS
-          exec: GOOS=darwin GOARCH=arm64 go build -o please_darwin_arm64
-
-    linux:
-      amd64:
-        steps:
-        - name: Build for Linux
-          exec: GOOS=linux GOARCH=amd64 go build -o please_linux_amd64
-
-      arm64:
-        steps:
-        - name: Build for Linux
-          exec: GOOS=linux GOARCH=arm64 go build -o please_linux_arm64
+    matrix:
+      GOOS: [ darwin, linux ]
+      GOARCH: [ amd64, arm64 ]
+    steps:
+    - name: Build
+      exec: >-
+        go build -o "please_${GOOS}_${GOARCH}" -ldflags
+        "-X github.com/unfunco/please/internal/version.Version=$(git describe --tags --always --dirty)"
 
   check:
     formatting:
@@ -27,6 +19,18 @@ tasks:
           npx --yes --package=prettier@3 --package=@unfunco/prettier-plugin-yaml@0.4.3
           --call 'prettier "$PRETTIER_MODE" .
           --plugin="$(dirname "$(command -v prettier)")/../@unfunco/prettier-plugin-yaml/dist/index.js"'
+
+    lint:
+      exec: golangci-lint run ./...
+
+    test:
+      exec: go test -cover -race ./...
+
+    tidy:
+      exec: go mod tidy -diff
+
+    vet:
+      exec: go vet ./...
 
   fix:
     formatting:
