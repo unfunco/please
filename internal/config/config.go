@@ -21,7 +21,7 @@ import (
 )
 
 type Config struct {
-	Dir   string          `yaml:"-"`
+	Path  string          `yaml:"-"`
 	Tasks map[string]Task `yaml:"tasks"`
 }
 
@@ -45,25 +45,34 @@ func Load() (Config, error) {
 	}
 	for ; ; dir = filepath.Dir(dir) {
 		for _, name := range []string{"please.yaml", "please.yml"} {
-			path := filepath.Join(dir, name)
-			data, err := os.ReadFile(path)
+			cfg, err := LoadFile(filepath.Join(dir, name))
 			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
-			if err != nil {
-				return Config{}, err
-			}
-			cfg, err := decode(data)
-			if err != nil {
-				return Config{}, fmt.Errorf("%s: %w", path, err)
-			}
-			cfg.Dir = dir
-			return cfg, nil
+			return cfg, err
 		}
 		if _, err := os.Stat(filepath.Join(dir, ".git")); !errors.Is(err, os.ErrNotExist) || dir == filepath.Dir(dir) {
 			return Config{}, errors.New("no please.yaml or please.yml found")
 		}
 	}
+}
+
+// LoadFile loads exactly the requested file without searching its parents.
+func LoadFile(path string) (Config, error) {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return Config{}, err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg, err := decode(data)
+	if err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	cfg.Path = path
+	return cfg, nil
 }
 
 func decode(data []byte) (Config, error) {

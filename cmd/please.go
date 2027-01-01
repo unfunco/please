@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -18,19 +20,25 @@ import (
 
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/unfunco/please/internal/config"
 	"github.com/unfunco/please/internal/progress"
 )
 
-// New builds the please command from the repository's tasks.
-func New() *cobra.Command {
+// New builds the task commands for args, defaulting to the process arguments.
+func New(args ...string) *cobra.Command {
+	if args == nil {
+		args = os.Args[1:]
+	}
 	please := &cobra.Command{
 		Use:          "please",
 		Short:        "Run tasks defined in please.yaml or please.yml",
 		SilenceUsage: true,
 	}
+	please.SetArgs(args)
+	dryRun := please.PersistentFlags().Bool("dry-run", false, "Show the task file and commands without running them")
 
-	cfg, err := config.Load()
+	cfg, err := loadConfig(please, args)
 	if err != nil {
 		// Task names and flags aren't registered when the configuration fails.
 		// Report the cause rather than an unknown command or flag.
@@ -40,11 +48,32 @@ func New() *cobra.Command {
 		return please
 	}
 
-	addTasks(please, cfg.Dir, cfg.Tasks)
+	addTasks(please, cfg.Path, cfg.Tasks, dryRun)
 	return please
 }
 
-func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
+// The file determines which commands exist, so read --file before Cobra
+// resolves the command. Cobra still parses and validates all flags normally.
+func loadConfig(cmd *cobra.Command, args []string) (config.Config, error) {
+	file := cmd.PersistentFlags().String("file", "", "Use this task file instead of searching parent directories")
+	flags := pflag.NewFlagSet(cmd.Name(), pflag.ContinueOnError)
+	flags.AddFlag(cmd.PersistentFlags().Lookup("file"))
+	flags.BoolP("help", "h", false, "")
+	flags.ParseErrorsAllowlist.UnknownFlagsHandling = pflag.PassUnknownFlagToArgs
+	if err := flags.Parse(args); err != nil {
+		return config.Config{}, err
+	}
+	if !flags.Changed("file") {
+		return config.Load()
+	}
+	if *file == "" {
+		return config.Config{}, errors.New("--file cannot be empty")
+	}
+	return config.LoadFile(*file)
+}
+
+func addTasks(parent *cobra.Command, file string, tasks map[string]config.Task, dryRun *bool) {
+	dir := filepath.Dir(file)
 	for name, task := range tasks {
 		var (
 			all  bool
@@ -54,14 +83,24 @@ func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
 			Use:  name,
 			Args: cobra.NoArgs,
 			RunE: func(cmd *cobra.Command, _ []string) error {
-				if all {
-					return runAll(cmd, dir, task, jobs)
-				}
-				if cmd.Flags().Changed("jobs") {
+				if !all && cmd.Flags().Changed("jobs") {
 					return errors.New("--jobs can only be used with --all")
 				}
-				if len(task.Steps) == 0 {
+				if all && jobs < 1 {
+					return errors.New("--jobs must be at least 1")
+				}
+				if !all && len(task.Steps) == 0 {
 					return cmd.Help()
+				}
+				if *dryRun {
+					selected := []groupTask{{steps: task.Steps}}
+					if all {
+						selected = collect(nil, task)
+					}
+					return preview(cmd, file, selected)
+				}
+				if all {
+					return runAll(cmd, dir, task, jobs)
 				}
 				return runSteps(cmd.Context(), cmd.CommandPath(), dir, task.Steps, streams{
 					in:  cmd.InOrStdin(),
@@ -74,12 +113,30 @@ func addTasks(parent *cobra.Command, dir string, tasks map[string]config.Task) {
 			cmd.Short = "Subcommands: " + strings.Join(slices.Sorted(maps.Keys(task.Tasks)), ", ")
 			cmd.Flags().BoolVar(&all, "all", false, "Run every task in this group in parallel")
 			cmd.Flags().IntVar(&jobs, "jobs", runtime.GOMAXPROCS(0), "Maximum tasks to run at once with --all")
-			addTasks(cmd, dir, task.Tasks)
+			addTasks(cmd, file, task.Tasks, dryRun)
 		} else if len(task.Steps) == 1 {
 			cmd.Short = task.Steps[0].Name
 		}
 		parent.AddCommand(cmd)
 	}
+}
+
+func preview(cmd *cobra.Command, file string, tasks []groupTask) error {
+	out := cmd.OutOrStdout()
+	if _, err := fmt.Fprintf(out, "File: %q\n", file); err != nil {
+		return err
+	}
+	for _, task := range tasks {
+		if _, err := fmt.Fprintf(out, "\n%s\n", task.commandPath(cmd)); err != nil {
+			return err
+		}
+		for _, step := range task.steps {
+			if _, err := fmt.Fprintf(out, "  %q\n", step.Exec); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // streams connects steps to their input and output. A nil in is empty.
