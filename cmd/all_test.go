@@ -80,6 +80,25 @@ func TestAllReportsEveryTask(t *testing.T) {
 	}
 }
 
+func TestAllReplaysLargeFailedTask(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	const tasks = `tasks:
+  build:
+    app:
+      steps:
+      - exec: head -c 2097152 /dev/zero
+      - exec: echo failed >&2; exit 1
+`
+	stdout, stderr, err := runPlease(t, tasks, "build", "--all")
+	if err == nil || stdout != strings.Repeat("\x00", 2<<20) || stderr != "✗ app\nfailed\n" {
+		t.Fatalf("got %d bytes on stdout, stderr %q, error %v", len(stdout), stderr, err)
+	}
+	if files, err := os.ReadDir(tmp); err != nil || len(files) != 0 {
+		t.Fatalf("temporary files: %v, error %v", files, err)
+	}
+}
+
 func TestAllRejectsInvalidFlags(t *testing.T) {
 	const tasks = `tasks:
   build:
