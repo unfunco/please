@@ -17,7 +17,7 @@ import (
 func main() {
 	if err := fang.Execute(
 		context.Background(),
-		cmd.New(),
+		cmd.FromArgs(os.Args[1:]),
 		fang.WithErrorHandler(func(w io.Writer, styles fang.Styles, err error) {
 			// Capitalising an error can change the case of a file path.
 			styles.ErrorText = styles.ErrorText.UnsetTransform()

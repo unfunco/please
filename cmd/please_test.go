@@ -32,7 +32,7 @@ func TestNestedTask(t *testing.T) {
 	t.Chdir("src")
 
 	var out bytes.Buffer
-	cmd := New("build", "app")
+	cmd := FromArgs([]string{"build", "app"})
 	cmd.SetOut(&out)
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "Compile") {
 		t.Fatalf("expected Compile to fail, got %v", err)
@@ -110,7 +110,7 @@ func TestExplicitFile(t *testing.T) {
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var out, stderr bytes.Buffer
-			cmd := New(args...)
+			cmd := FromArgs(args)
 			cmd.SetOut(&out)
 			cmd.SetErr(&stderr)
 			if err := cmd.Execute(); err != nil || out.String() != "selected" {
@@ -132,7 +132,7 @@ func TestExplicitFileNeverFallsBack(t *testing.T) {
 				t.Fatal(err)
 			}
 			var out bytes.Buffer
-			cmd := New("build", "--file="+file)
+			cmd := FromArgs([]string{"build", "--file=" + file})
 			cmd.SetOut(&out)
 			cmd.SilenceErrors = true
 			if err := cmd.Execute(); err == nil || out.Len() != 0 {
@@ -199,7 +199,7 @@ func TestStepEnv(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	cmd := New("show")
+	cmd := FromArgs([]string{"show"})
 	cmd.SetOut(&out)
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
