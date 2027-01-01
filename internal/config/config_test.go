@@ -4,9 +4,43 @@
 package config
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
+
+func TestLoadRepositoryMarkerError(t *testing.T) {
+	t.Chdir(t.TempDir())
+	// A symlink loop fails consistently even when running as root.
+	if err := os.Symlink(".git", ".git"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load()
+	var pathErr *os.PathError
+	if !errors.Is(err, syscall.ELOOP) || !errors.As(err, &pathErr) || filepath.Base(pathErr.Path) != ".git" {
+		t.Fatalf("expected the .git lookup error, got %v", err)
+	}
+}
+
+func TestLoadStopsAtWorktree(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("please.yaml", []byte("tasks: {a: {steps: [{exec: echo}]}}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("worktree", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("worktree")
+	if err := os.WriteFile(".git", []byte("gitdir: ../git"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "no please.yaml or please.yml found") {
+		t.Fatalf("expected discovery to stop at the worktree, got %v", err)
+	}
+}
 
 func TestInvalidConfig(t *testing.T) {
 	tests := []struct {

@@ -51,7 +51,11 @@ func Load() (Config, error) {
 			}
 			return cfg, err
 		}
-		if _, err := os.Stat(filepath.Join(dir, ".git")); !errors.Is(err, os.ErrNotExist) || dir == filepath.Dir(dir) {
+		_, err := os.Stat(filepath.Join(dir, ".git"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return Config{}, err
+		}
+		if err == nil || dir == filepath.Dir(dir) {
 			return Config{}, errors.New("no please.yaml or please.yml found")
 		}
 	}
