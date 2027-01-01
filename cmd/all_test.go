@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/unfunco/please/internal/config"
 )
 
 func runPlease(t *testing.T, tasks string, args ...string) (stdout, stderr string, err error) {
@@ -20,7 +22,7 @@ func runPlease(t *testing.T, tasks string, args ...string) (stdout, stderr strin
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	cmd := New(args...)
+	cmd := FromArgs(args)
 	cmd.SilenceErrors = true
 	cmd.SetIn(strings.NewReader("input"))
 	cmd.SetOut(&out)
@@ -141,13 +143,6 @@ func (w failingWriter) Write(p []byte) (int, error) {
 }
 
 func TestAllOutputErrors(t *testing.T) {
-	const tasks = `tasks:
-  build:
-    app:
-      steps:
-      - exec: echo output
-`
-	t.Chdir(t.TempDir())
 	writeErr := errors.New("write failed")
 	for _, tt := range []struct {
 		name           string
@@ -160,14 +155,17 @@ func TestAllOutputErrors(t *testing.T) {
 		{"task and replay", failingWriter{writeErr}, io.Discard, "replay output", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			data := tasks
+			steps := []*config.Step{{Exec: "echo output"}}
 			if tt.failTask {
-				data += "      - exec: exit 2\n"
+				steps = append(steps, &config.Step{Exec: "exit 2"})
 			}
-			if err := os.WriteFile("please.yaml", []byte(data), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			cmd := New("build", "--all")
+			cmd := New(config.Config{
+				Path: "please.yaml",
+				Tasks: map[string]config.Task{
+					"build": {Tasks: map[string]config.Task{"app": {Steps: steps}}},
+				},
+			})
+			cmd.SetArgs([]string{"build", "--all"})
 			cmd.SilenceErrors = true
 			cmd.SetOut(tt.stdout)
 			cmd.SetErr(tt.stderr)
