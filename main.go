@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"os"
 	"syscall"
 
@@ -17,6 +18,11 @@ func main() {
 	if err := fang.Execute(
 		context.Background(),
 		cmd.New(),
+		fang.WithErrorHandler(func(w io.Writer, styles fang.Styles, err error) {
+			// Capitalising an error can change the case of a file path.
+			styles.ErrorText = styles.ErrorText.UnsetTransform()
+			fang.DefaultErrorHandler(w, styles, err)
+		}),
 		fang.WithNotifySignal(os.Interrupt, syscall.SIGTERM),
 		fang.WithVersion(version.Version),
 	); err != nil {
