@@ -105,8 +105,14 @@ func (r *recorder) replay(stdout, stderr io.Writer) error {
 		if header[0] == 1 {
 			dst = stderr
 		}
-		if _, err := io.CopyN(dst, src, int64(binary.BigEndian.Uint64(header[1:]))); err != nil {
+		// CopyN discards a write error if the writer accepted the last byte.
+		size := int64(binary.BigEndian.Uint64(header[1:]))
+		n, err := io.Copy(dst, io.LimitReader(src, size))
+		if err != nil {
 			return err
+		}
+		if n != size {
+			return io.ErrUnexpectedEOF
 		}
 	}
 	if r.midLine {

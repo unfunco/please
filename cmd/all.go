@@ -75,7 +75,10 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 
 			printing.Lock()
 			defer printing.Unlock()
-			progress.Report(stderr, cmp.Or(strings.Join(t.path, "/"), cmd.Name()), errs[i] == nil)
+			label := cmp.Or(strings.Join(t.path, "/"), cmd.Name())
+			if err := progress.Report(stderr, label, errs[i] == nil); err != nil {
+				errs[i] = errors.Join(errs[i], fmt.Errorf("%s: report status: %w", commandPath, err))
+			}
 			if err := rec.replay(stdout, stderr); err != nil {
 				errs[i] = errors.Join(errs[i], fmt.Errorf("%s: replay output: %w", commandPath, err))
 			}

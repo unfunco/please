@@ -5,7 +5,10 @@ package cmd
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -96,6 +99,58 @@ func TestAllReplaysLargeFailedTask(t *testing.T) {
 	}
 	if files, err := os.ReadDir(tmp); err != nil || len(files) != 0 {
 		t.Fatalf("temporary files: %v, error %v", files, err)
+	}
+}
+
+type failingWriter struct {
+	err error
+}
+
+func (w failingWriter) Write(p []byte) (int, error) {
+	return len(p), w.err
+}
+
+func TestAllOutputErrors(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    app:
+      steps:
+      - exec: echo output
+`
+	t.Chdir(t.TempDir())
+	writeErr := errors.New("write failed")
+	for _, tt := range []struct {
+		name           string
+		stdout, stderr io.Writer
+		want           string
+		failTask       bool
+	}{
+		{"replay", failingWriter{writeErr}, io.Discard, "replay output", false},
+		{"status", io.Discard, failingWriter{writeErr}, "report status", false},
+		{"task and replay", failingWriter{writeErr}, io.Discard, "replay output", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := tasks
+			if tt.failTask {
+				data += "      - exec: exit 2\n"
+			}
+			if err := os.WriteFile("please.yaml", []byte(data), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := New()
+			cmd.SilenceErrors = true
+			cmd.SetArgs([]string{"build", "--all"})
+			cmd.SetOut(tt.stdout)
+			cmd.SetErr(tt.stderr)
+			err := cmd.Execute()
+			if !errors.Is(err, writeErr) || !strings.Contains(err.Error(), "please build app: "+tt.want) {
+				t.Fatalf("missing output error: %v", err)
+			}
+			var exit *exec.ExitError
+			if tt.failTask && (!errors.As(err, &exit) || exit.ExitCode() != 2) {
+				t.Fatalf("missing task failure: %v", err)
+			}
+		})
 	}
 }
 
