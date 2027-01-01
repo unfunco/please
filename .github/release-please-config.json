@@ -60,6 +60,12 @@
         }
       ],
       "draft": true,
+      "extra-files": [
+        {
+          "path": "setup/action.yaml",
+          "type": "generic"
+        }
+      ],
       "extra-label": "automata 🤖,autorelease: pending,chore 🧹",
       "force-tag-creation": true,
       "include-component-in-tag": false,

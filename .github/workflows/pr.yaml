@@ -12,3 +12,29 @@ jobs:
     permissions:
       contents: read
     uses: unfunco/meta/.github/workflows/verify-go.yaml@1b097073997953ca803d200e2c31a929eda3c6cd # v0.4.2
+
+  setup:
+    name: Setup (${{ matrix.runner }})
+    permissions:
+      contents: read
+    runs-on: ${{ matrix.runner }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+    # Release pull requests change the default to a version that hasn't been
+    # published yet, so this must name one that has.
+    - name: Set up please
+      uses: ./setup
+      with:
+        please-version: v0.2.0
+    - name: Check the installed version
+      run: test "$(please --version)" = "please version v0.2.0"
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - macos-26
+        - ubuntu-26.04
+        - ubuntu-26.04-arm
