@@ -5,10 +5,17 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 )
@@ -19,7 +26,8 @@ type Config struct {
 }
 
 type Task struct {
-	Steps []Step          `yaml:"steps"`
+	// Pointers preserve empty YAML list items so validation can reject them.
+	Steps []*Step         `yaml:"steps"`
 	Tasks map[string]Task `yaml:",inline"`
 }
 
@@ -45,17 +53,85 @@ func Load() (Config, error) {
 			if err != nil {
 				return Config{}, err
 			}
-			cfg := Config{Dir: dir}
-			if err := yaml.Unmarshal(data, &cfg); err != nil {
+			cfg, err := decode(data)
+			if err != nil {
 				return Config{}, fmt.Errorf("%s: %w", path, err)
 			}
-			if len(cfg.Tasks) == 0 {
-				return Config{}, fmt.Errorf("%s: no tasks defined", path)
-			}
+			cfg.Dir = dir
 			return cfg, nil
 		}
 		if _, err := os.Stat(filepath.Join(dir, ".git")); !errors.Is(err, os.ErrNotExist) || dir == filepath.Dir(dir) {
 			return Config{}, errors.New("no please.yaml or please.yml found")
 		}
 	}
+}
+
+func decode(data []byte) (Config, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	var cfg Config
+	if err := dec.Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
+		return Config{}, err
+	}
+	if len(cfg.Tasks) == 0 {
+		return Config{}, errors.New("no tasks defined")
+	}
+	if err := dec.Decode(new(yaml.Node)); err == nil {
+		return Config{}, errors.New("expected a single YAML document")
+	} else if !errors.Is(err, io.EOF) {
+		return Config{}, err
+	}
+	if err := validateTasks("", cfg.Tasks); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+func validateTasks(parent string, tasks map[string]Task) error {
+	for _, name := range slices.Sorted(maps.Keys(tasks)) {
+		if name == "" || strings.HasPrefix(name, "-") ||
+			strings.ContainsFunc(name, unicode.IsSpace) || strings.ContainsFunc(name, unicode.IsControl) {
+			return fmt.Errorf("%sinvalid task name %q", parent, name)
+		}
+		if parent == "" {
+			switch name {
+			case "help", "man", "completion", "__complete", "__completeNoDesc":
+				return fmt.Errorf("reserved task name %q", name)
+			}
+		}
+		path := parent + name
+		task := tasks[name]
+		if len(task.Steps) == 0 && len(task.Tasks) == 0 {
+			return fmt.Errorf("%s: no steps or subtasks defined", path)
+		}
+		for i, step := range task.Steps {
+			if err := step.validate(); err != nil {
+				return fmt.Errorf("%s: step %d: %w", path, i+1, err)
+			}
+		}
+		if err := validateTasks(path+" ", task.Tasks); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Step) validate() error {
+	if s == nil || strings.TrimSpace(s.Exec) == "" {
+		return errors.New("missing exec")
+	}
+	if strings.ContainsRune(s.Exec, 0) {
+		return errors.New("exec contains a null byte")
+	}
+	for _, key := range slices.Sorted(maps.Keys(s.Env)) {
+		if !envName.MatchString(key) {
+			return fmt.Errorf("invalid environment variable name %q", key)
+		}
+		if strings.ContainsRune(s.Env[key], 0) {
+			return fmt.Errorf("%s contains a null byte", key)
+		}
+	}
+	return nil
 }

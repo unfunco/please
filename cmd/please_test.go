@@ -41,6 +41,30 @@ func TestNestedTask(t *testing.T) {
 	}
 }
 
+func TestInvalidConfigRunsNothing(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    app:
+      steps:
+      - exec: echo started
+      - name: Compile
+    other:
+      steps:
+      - exec: echo other
+`
+	for _, args := range [][]string{{"build", "app"}, {"build", "other"}, {"build", "--all"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			stdout, _, err := runPlease(t, tasks, args...)
+			if err == nil || !strings.Contains(err.Error(), "please.yaml: build app: step 2: missing exec") {
+				t.Fatalf("expected a configuration error, got %v", err)
+			}
+			if stdout != "" {
+				t.Fatalf("unexpected task output %q", stdout)
+			}
+		})
+	}
+}
+
 func TestStepEnv(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("INHERITED", "inherited")
