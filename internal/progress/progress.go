@@ -138,12 +138,13 @@ func (s *Spinner) Stop(ok bool) {
 
 // Report prints a tick beside name, or a cross if it failed. The mark is only
 // coloured in a terminal.
-func Report(out io.Writer, name string, ok bool) {
+func Report(out io.Writer, name string, ok bool) error {
 	m := mark(ok)
 	if !Supported(out) {
 		m = ansi.Strip(m)
 	}
-	_, _ = io.WriteString(out, m+" "+name+"\n")
+	_, err := io.WriteString(out, m+" "+name+"\n")
+	return err
 }
 
 func mark(ok bool) string {
