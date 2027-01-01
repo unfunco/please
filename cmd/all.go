@@ -22,6 +22,10 @@ type groupTask struct {
 	steps []*config.Step
 }
 
+func (t groupTask) commandPath(cmd *cobra.Command) string {
+	return strings.Join(append([]string{cmd.CommandPath()}, t.path...), " ")
+}
+
 // collect returns task and everything nested within it that has steps. The
 // path of task itself is path.
 func collect(path []string, task config.Task) []groupTask {
@@ -37,9 +41,6 @@ func collect(path []string, task config.Task) []groupTask {
 
 // runAll runs up to jobs tasks at once. A failure doesn't stop other tasks.
 func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
-	if jobs < 1 {
-		return errors.New("--jobs must be at least 1")
-	}
 	tasks := collect(nil, task)
 	if len(tasks) == 0 {
 		return fmt.Errorf("%s: no tasks have steps", cmd.CommandPath())
@@ -78,7 +79,7 @@ schedule:
 				// Give os/exec one pipe so the terminal sees writes in order.
 				out = errOut
 			}
-			commandPath := strings.Join(append([]string{cmd.CommandPath()}, t.path...), " ")
+			commandPath := t.commandPath(cmd)
 			errs[i] = runSteps(ctx, commandPath, dir, t.steps, streams{
 				out: out,
 				err: errOut,

@@ -5,7 +5,9 @@ package cmd
 
 import (
 	"bytes"
+	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -30,9 +32,8 @@ func TestNestedTask(t *testing.T) {
 	t.Chdir("src")
 
 	var out bytes.Buffer
-	cmd := New()
+	cmd := New("build", "app")
 	cmd.SetOut(&out)
-	cmd.SetArgs([]string{"build", "app"})
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "Compile") {
 		t.Fatalf("expected Compile to fail, got %v", err)
 	}
@@ -65,6 +66,103 @@ func TestInvalidConfigRunsNothing(t *testing.T) {
 	}
 }
 
+func TestExplicitFile(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("please.yaml", []byte("tasks: ["), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("config", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	const tasks = `tasks:
+  build:
+    app:
+      steps:
+      - exec: test -f custom.yml && printf selected
+`
+	path := filepath.Join("config", "custom.yml")
+	if err := os.WriteFile(path, []byte(tasks), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"--file", path, "build", "app"},
+		{"build", "app", "--file=" + path},
+		{"build", "--all", "--file", path},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			var out, stderr bytes.Buffer
+			cmd := New(args...)
+			cmd.SetOut(&out)
+			cmd.SetErr(&stderr)
+			if err := cmd.Execute(); err != nil || out.String() != "selected" {
+				t.Fatalf("stdout %q, stderr %q, error %v", out.String(), stderr.String(), err)
+			}
+		})
+	}
+}
+
+func TestExplicitFileNeverFallsBack(t *testing.T) {
+	const tasks = `tasks: {build: {steps: [{exec: echo unexpected}]}}`
+	for _, file := range []string{"missing.yml", "", "invalid.yml"} {
+		t.Run("file="+file, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile("invalid.yml", []byte("tasks: ["), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile("please.yaml", []byte(tasks), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			cmd := New("build", "--file="+file)
+			cmd.SetOut(&out)
+			cmd.SilenceErrors = true
+			if err := cmd.Execute(); err == nil || out.Len() != 0 {
+				t.Fatalf("stdout %q, error %v", out.String(), err)
+			}
+		})
+	}
+}
+
+func TestDryRun(t *testing.T) {
+	const tasks = `tasks:
+  build:
+    steps:
+    - exec: touch ran
+    z:
+      steps:
+      - exec: echo "$VALUE"
+        env: {VALUE: private}
+    a:
+      steps:
+      - exec: touch ran
+      - exec: echo done
+`
+	const own = "\nplease build\n  \"touch ran\"\n"
+	const children = "\nplease build a\n  \"touch ran\"\n  \"echo done\"\n" +
+		"\nplease build z\n  \"echo \\\"$VALUE\\\"\"\n"
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"build", "--dry-run"}, own},
+		{[]string{"--dry-run", "build", "--all", "--file", "please.yaml"}, own + children},
+	} {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			out, stderr, err := runPlease(t, tasks, tt.args...)
+			path, pathErr := filepath.Abs("please.yaml")
+			if pathErr != nil {
+				t.Fatal(pathErr)
+			}
+			if want := fmt.Sprintf("File: %q\n", path) + tt.want; err != nil || out != want || stderr != "" {
+				t.Fatalf("stdout %q, stderr %q, error %v", out, stderr, err)
+			}
+			if _, err := os.Stat("ran"); !os.IsNotExist(err) {
+				t.Fatalf("expected no side effects, got %v", err)
+			}
+		})
+	}
+}
+
 func TestStepEnv(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("INHERITED", "inherited")
@@ -82,9 +180,8 @@ func TestStepEnv(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	cmd := New()
+	cmd := New("show")
 	cmd.SetOut(&out)
-	cmd.SetArgs([]string{"show"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}

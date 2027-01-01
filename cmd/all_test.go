@@ -20,12 +20,11 @@ func runPlease(t *testing.T, tasks string, args ...string) (stdout, stderr strin
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	cmd := New()
+	cmd := New(args...)
 	cmd.SilenceErrors = true
 	cmd.SetIn(strings.NewReader("input"))
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)
-	cmd.SetArgs(args)
 	err = cmd.Execute()
 	return out.String(), errOut.String(), err
 }
@@ -137,9 +136,8 @@ func TestAllOutputErrors(t *testing.T) {
 			if err := os.WriteFile("please.yaml", []byte(data), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			cmd := New()
+			cmd := New("build", "--all")
 			cmd.SilenceErrors = true
-			cmd.SetArgs([]string{"build", "--all"})
 			cmd.SetOut(tt.stdout)
 			cmd.SetErr(tt.stderr)
 			err := cmd.Execute()
@@ -163,6 +161,7 @@ func TestAllRejectsInvalidFlags(t *testing.T) {
 `
 	for name, args := range map[string][]string{
 		"no jobs":          {"build", "--all", "--jobs", "0"},
+		"dry run no jobs":  {"build", "--dry-run", "--all", "--jobs", "0"},
 		"jobs without all": {"build", "--jobs", "2"},
 		"single task":      {"build", "a", "--all"},
 	} {
