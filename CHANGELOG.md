@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.2.0](https://github.com/unfunco/please/compare/v0.1.0...v0.2.0) (2027-01-01)
+
+
+### 🎉 New features
+
+* Preserve direct terminal access with --no-progress ([#37](https://github.com/unfunco/please/issues/37)) ([c571617](https://github.com/unfunco/please/commit/c57161731d746abf1414c13b1af7fa376f191970))
+* Select a task file and preview commands without running them ([#34](https://github.com/unfunco/please/issues/34)) ([7addb05](https://github.com/unfunco/please/commit/7addb05b4b9fa94158ea63a184295ae88413a418))
+
+
+### 🐛 Bug fixes
+
+* Bound memory used by task output with --all ([#30](https://github.com/unfunco/please/issues/30)) ([74f6242](https://github.com/unfunco/please/commit/74f6242d8159e076f72ff1c5e7fe5e03571643b4))
+* Cancel running tasks and stop scheduling new ones on interrupt ([#33](https://github.com/unfunco/please/issues/33)) ([dee1f5a](https://github.com/unfunco/please/commit/dee1f5ac0f1f2e5f77152fe1c145fe431a3c72cc))
+* Preserve filesystem errors during task discovery ([#39](https://github.com/unfunco/please/issues/39)) ([15ac987](https://github.com/unfunco/please/commit/15ac987bb9d0835b084be3c8f5b0dc6119fdaf36))
+* Reject Unicode format controls in task names ([#35](https://github.com/unfunco/please/issues/35)) ([ee6ed25](https://github.com/unfunco/please/commit/ee6ed25de1878ff17d29b7dc5071c4a0863772c1))
+* Report output and status write failures with --all ([#32](https://github.com/unfunco/please/issues/32)) ([4b52d84](https://github.com/unfunco/please/commit/4b52d844094695a339586fa12863451a93efead2))
+* Show configuration errors when requesting task help ([#36](https://github.com/unfunco/please/issues/36)) ([70bc561](https://github.com/unfunco/please/commit/70bc56105927e0cd63795a7d892b4596cf066a85))
+* Track unfinished stderr lines independently of stdout ([#38](https://github.com/unfunco/please/issues/38)) ([df56b45](https://github.com/unfunco/please/commit/df56b45011e3d5c4b8ef2c389521b4cef3ded4d0))
+* Validate all tasks before running any steps ([#31](https://github.com/unfunco/please/issues/31)) ([68a20f7](https://github.com/unfunco/please/commit/68a20f775b8737711108a12002dda54c24ecebe9))
+
+
+### 🔨 Refactoring
+
+* Narrow progress streams and simplify step error handling ([#44](https://github.com/unfunco/please/issues/44)) ([2ee3b86](https://github.com/unfunco/please/commit/2ee3b865155f6b30467f1f7bd0bd02367684c4c8))
+* Separate configuration loading from command construction ([#41](https://github.com/unfunco/please/issues/41)) ([da610f6](https://github.com/unfunco/please/commit/da610f6fb5ad8cc73e0dcebe493b5309cddbfa03))
+
+
+### 🧪 Tests
+
+* Cover task limits, file precedence and spinner timing ([#45](https://github.com/unfunco/please/issues/45)) ([eff623b](https://github.com/unfunco/please/commit/eff623ba291eb2477523ddc7e32adaa4d10fbff8))
+* Exercise CLI exit codes, signals and terminal input ([#46](https://github.com/unfunco/please/issues/46)) ([d606002](https://github.com/unfunco/please/commit/d606002bd0020394e4ce957a146d7050af4f6f15))
+
+
+### ⚙️ Continuous integration
+
+* Include all conventional commit types in the changelog ([#43](https://github.com/unfunco/please/issues/43)) ([2b6a233](https://github.com/unfunco/please/commit/2b6a23342c40f1035315d37b3a9f9d5013b526b7))
+
+
+### 🧹 Miscellaneous
+
+* Migrate to go.yaml.in/yaml/v3 ([#40](https://github.com/unfunco/please/issues/40)) ([8de8895](https://github.com/unfunco/please/commit/8de88959b7f9b458037967c813be8564a0e75bdc))
+* Remove the redundant TestMain ([#42](https://github.com/unfunco/please/issues/42)) ([60d29f3](https://github.com/unfunco/please/commit/60d29f3c5f65c53a751c0bac04b3f19a7f26d34c))
+* Upgrade @unfunco/prettier-plugin-yaml to 0.4.3 ([#28](https://github.com/unfunco/please/issues/28)) ([b7492f8](https://github.com/unfunco/please/commit/b7492f8d21fc38eb92649b4deb3aa58ee25b65a2))
+
 ## 0.1.0 (2026-12-31)
 
 
