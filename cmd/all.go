@@ -45,17 +45,28 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 		return fmt.Errorf("%s: no tasks have steps", cmd.CommandPath())
 	}
 
+	ctx := cmd.Context()
 	stdout, stderr := cmd.OutOrStdout(), cmd.ErrOrStderr()
 	terminal := progress.Supported(stdout, stderr)
 
 	var (
 		wg       sync.WaitGroup
 		printing sync.Mutex
-		errs     = make([]error, len(tasks))
+		errs     = make([]error, len(tasks), len(tasks)+1)
 		slots    = make(chan struct{}, min(jobs, len(tasks)))
 	)
+schedule:
 	for i, t := range tasks {
-		slots <- struct{}{}
+		select {
+		case <-ctx.Done():
+			break schedule
+		case slots <- struct{}{}:
+		}
+		// Cancellation and a newly available slot can arrive together.
+		if ctx.Err() != nil {
+			<-slots
+			break
+		}
 		wg.Go(func() {
 			defer func() { <-slots }()
 
@@ -68,7 +79,7 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 				out = errOut
 			}
 			commandPath := strings.Join(append([]string{cmd.CommandPath()}, t.path...), " ")
-			errs[i] = runSteps(cmd.Context(), commandPath, dir, t.steps, streams{
+			errs[i] = runSteps(ctx, commandPath, dir, t.steps, streams{
 				out: out,
 				err: errOut,
 			})
@@ -82,5 +93,5 @@ func runAll(cmd *cobra.Command, dir string, task config.Task, jobs int) error {
 		})
 	}
 	wg.Wait()
-	return errors.Join(errs...)
+	return errors.Join(append(errs, ctx.Err())...)
 }
